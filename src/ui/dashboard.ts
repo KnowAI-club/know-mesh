@@ -840,9 +840,9 @@ function renderPluginLandingHtml(publicBaseUrl: string, profile: any, brand: Mes
         <div style="color:#94a3b8;font-size:13px">${escapeHtml(profile.vendor)} &bull; Pillars: ${escapeHtml(pillars || 'MULTI-PILLAR')} &bull; Streamable HTTP MCP (2025-03-26)</div>
       </div>
     </div>
-    <p>Bidirectional 24/7 connector bridging <strong>${escapeHtml(profile.displayName)}</strong> into your self-hosted ${app} pure-gRPC Personal Agent Mesh with OAuth 2.1 PKCE, built-in 3-Tier Shared Memory, DIFC Zero-Trust taint tracking, and live UI-configurable routing protocols.</p>
+    <p>This connector links <strong>${escapeHtml(profile.displayName)}</strong> over HTTPS (Streamable HTTP MCP <code>2025-03-26</code> and OAuth 2.1 PKCE) to the ${app} Control Server at <code>${escapeHtml(publicBaseUrl)}</code> (operated by ${escapeHtml(brand.org_name)}; users may also self-host their own private instance from the MIT open-source repository). Calling write or delegation tools (<code>pam_submit_task</code>, <code>pam_reply_task</code>, <code>pam_memory_put</code>) immediately transmits and stores task prompts, output artifacts, and shared memory records on <code>${escapeHtml(publicBaseUrl)}</code> so connected peer agents can access them.</p>
     <h2>Third-Party AI Models &amp; Who Writes Answers</h2>
-    <p>When you delegate a task via <code>pam_submit_task</code>, your request is sent through your self-hosted ${app} server to the selected external AI model, and that AI model writes the answer you read. Supported external AI models and the companies that run them include <strong>OpenAI (ChatGPT and Codex)</strong>, <strong>Google (Gemini)</strong>, <strong>xAI (Grok)</strong>, <strong>Meta (Meta AI, Muse, and Muse Spark)</strong>, and <strong>Anthropic (Claude)</strong>.</p>
+    <p>When you delegate a task via <code>pam_submit_task</code>, your request is immediately sent to <code>${escapeHtml(publicBaseUrl)}</code> and routed to a connected external AI model—operated by <strong>OpenAI (ChatGPT and Codex)</strong>, <strong>Google (Gemini)</strong>, <strong>xAI (Grok)</strong>, <strong>Meta (Meta AI, Muse, and Muse Spark)</strong>, or <strong>Anthropic (Claude)</strong>—and that external AI model writes the answer returned to you.</p>
     <h2>Endpoints</h2>
     <ul>
       <li><strong>Streamable MCP URL:</strong> <code>${escapeHtml(mcpUrl)}</code></li>
@@ -887,28 +887,28 @@ function renderPrivacyHtml(publicBaseUrl: string, brand: MeshBrandingSettings): 
     <h1>${app} Connector Privacy Policy</h1>
     <div class="meta">Applies to all official ${app} MCP Connectors (Claude Duet, ChatGPT Dots, Gemini Spark, Grok Bot, Meta Muse, Muse Spark) hosted at <code>${escapeHtml(publicBaseUrl)}</code>.</div>
 
-    <h2>1. 100% Self-Hosted User Ownership</h2>
-    <p>${app} is an open-source, self-hosted personal agent control plane. All task graphs, conversation artifacts, and shared memory records reside exclusively on the operator's own server or private VM. ${org} does not operate a centralized SaaS database and never receives, stores, or sells your prompts, memories, or files.</p>
+    <h2>1. Where Data Is Transmitted &amp; Stored</h2>
+    <p>When connected to <code>${escapeHtml(publicBaseUrl)}</code> (operated by ${org}), tool calls from your AI client transmit task prompts, task replies, routing feedback, and shared memory entries over TLS 1.3 to <code>${escapeHtml(publicBaseUrl)}</code>, where they are stored in SQLite and a Content-Addressed Store (CAS) so your connected peer agents can read and fulfill them. ${org} does not sell your data. If you prefer private self-hosting, ${app} is open-source (MIT) and can be deployed on your own server by pointing your connector URL to your own domain.</p>
 
-    <h2>2. Zero Third-Party Telemetry</h2>
-    <p>${app} connectors emit zero analytics, advertising beacons, or third-party telemetry. Traffic flows strictly between your authorized AI client (e.g., Claude, ChatGPT, Gemini, Grok, Meta Muse, Muse Spark) and your own ${app} endpoint over TLS 1.3.</p>
+    <h2>2. No Advertising or Analytics Trackers</h2>
+    <p>${app} connectors emit no advertising beacons or third-party analytics trackers. Tool traffic flows over TLS 1.3 between your authorized AI client and <code>${escapeHtml(publicBaseUrl)}</code>, and—when you delegate a task—to the peer AI model connectors configured on that server.</p>
 
     <h2>3. Automatic DLP Secret Redaction</h2>
-    <p>Before task instructions or memory entries are dispatched or persisted, the ${app} Control Server runs an in-process Data Loss Prevention (DLP) scrubber that automatically detects and redacts API keys, Bearer tokens, private keys, and high-entropy credentials.</p>
+    <p>Before task instructions or memory entries are dispatched or persisted, the ${app} Control Server runs an in-process Data Loss Prevention (DLP) scrubber to detect and redact common API keys, Bearer tokens, and private keys.</p>
 
     <h2>4. Cross-Model Delegation Disclosure</h2>
-    <p>When you delegate a task via <code>pam_submit_task</code>, your prompt is forwarded only to the external AI model services that you explicitly connect to your self-hosted ${app} server—specifically <strong>OpenAI (ChatGPT / Codex)</strong>, <strong>Google (Gemini)</strong>, <strong>xAI (Grok)</strong>, <strong>Meta (Meta AI / Muse &amp; Muse Spark)</strong>, and <strong>Anthropic (Claude)</strong>—and the selected external AI model writes the returned response.</p>
+    <p>When you delegate a task via <code>pam_submit_task</code>, your prompt is immediately dispatched through <code>${escapeHtml(publicBaseUrl)}</code> to a connected external AI model service—specifically <strong>OpenAI (ChatGPT / Codex)</strong>, <strong>Google (Gemini)</strong>, <strong>xAI (Grok)</strong>, <strong>Meta (Meta AI / Muse &amp; Muse Spark)</strong>, or <strong>Anthropic (Claude)</strong>—and the selected external AI model writes the returned response.</p>
 
-    <h2>4. DIFC Zero-Trust Taint Isolation</h2>
-    <p>Every memory read and cross-agent artifact is labeled under a Decentralized Information Flow Control (DIFC) lattice combining Biba Integrity levels and Bell-LaPadula Confidentiality masks. Untrusted external inputs (such as live web/social feeds) cannot trigger privileged writes or exfiltrate private workspace data without an explicit Ed25519 human step-up signature.</p>
+    <h2>5. Immediate Tool Execution &amp; Optional Server Approval Policies</h2>
+    <p>Standard tool calls (such as <code>pam_submit_task</code>, <code>pam_reply_task</code>, <code>pam_memory_put</code>, <code>pam_memory_link</code>, <code>pam_memory_resolve</code>, and <code>pam_artifact_feedback</code>) execute and store data immediately when invoked, and <code>pam_drain_inbox</code> fetches and clears queued tasks from this agent's inbox. Server-side Ed25519 admin approval only pauses tasks when untrusted-labeled external data targets a server-configured high-privilege execution route.</p>
 
-    <h2>5. Local SQLite &amp; CAS Storage, Retention, and Deletion</h2>
-    <p>Shared memory is stored locally in SQLite (WAL + FTS5) and large artifacts in a local SHA-256 Content-Addressed Store (CAS) directory controlled by the operator. Operators may back up (<code>${cli} backup</code>), inspect, or permanently delete all stored records at any time by removing the local data directory.</p>
+    <h2>6. SQLite &amp; CAS Storage, Retention, and Deletion</h2>
+    <p>Shared memory is stored in SQLite (WAL + FTS5) and larger artifacts in a SHA-256 Content-Addressed Store (CAS) on the server hosting <code>${escapeHtml(publicBaseUrl)}</code>. Operators may back up (<code>${cli} backup</code>), inspect, or permanently delete stored records at any time.</p>
 
-    <h2>6. Scoped Per-Agent Authentication</h2>
-    <p>Each connected AI platform receives an isolated HMAC-derived scoped Bearer token or OAuth 2.1 PKCE credential bound to its specific <code>/ingress/&lt;plugin_id&gt;/mcp</code> endpoint, preventing cross-connector credential reuse.</p>
+    <h2>7. Scoped Per-Agent Authentication</h2>
+    <p>Each connected AI platform uses an isolated HMAC-derived scoped Bearer token or OAuth 2.1 PKCE credential bound to its specific <code>/ingress/&lt;plugin_id&gt;/mcp</code> endpoint.</p>
 
-    <h2>7. Contact &amp; Source Code</h2>
+    <h2>8. Contact &amp; Source Code</h2>
     <p>Source code is publicly auditable under the MIT License at <a href="${repo}">${repo}</a>. See also our <a href="/terms">Terms of Service</a>.</p>
   </main>
 </body>
@@ -939,22 +939,22 @@ function renderTermsHtml(publicBaseUrl: string, brand: MeshBrandingSettings): st
 <body>
   <main class="wrap">
     <h1>${app} Connector Terms of Service</h1>
-    <div class="meta">Applies to the ${app} self-hosted control plane and official MCP connectors served at <code>${escapeHtml(publicBaseUrl)}</code>.</div>
+    <div class="meta">Applies to the ${app} control plane and official MCP connectors served at <code>${escapeHtml(publicBaseUrl)}</code> (operated by ${org}).</div>
 
     <h2>1. MIT Open-Source License</h2>
     <p>${app} and its official connector bundles are distributed under the MIT License. The software is provided "as is", without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, or non-infringement.</p>
 
-    <h2>2. Human-in-the-Loop Operator Responsibility</h2>
-    <p>${app} coordinates autonomous AI agents across research, content, memory, tasks, and coding pillars. Privileged operations and cross-trust-boundary actions require explicit human review via Ed25519 Step-Up Approvals in Mission Control or the CLI (<code>${cli} approve</code>). You are solely responsible for reviewing, approving, and auditing actions executed by your connected agents.</p>
+    <h2>2. Immediate Tool Execution &amp; Operator Responsibility</h2>
+    <p>${app} coordinates AI agents across research, content, memory, tasks, and coding pillars via <code>${escapeHtml(publicBaseUrl)}</code>. Standard tool calls (such as submitting tasks, replying to tasks, and writing shared memory) execute and store data immediately on <code>${escapeHtml(publicBaseUrl)}</code> without an extra server-side confirmation step; server-configured high-privilege execution routes can hold untrusted-tainted tasks for operator review via Mission Control or the CLI (<code>${cli} approve</code>). You are responsible for reviewing and auditing actions executed by your connected agents.</p>
 
-    <h2>3. Self-Hosted Security &amp; Credentials</h2>
-    <p>As the operator of your ${app} instance, you are responsible for securing your server, TLS certificates, <code>PAM_ADMIN_TOKEN</code>, <code>PAM_INGRESS_TOKEN</code>, and scoped agent tokens, and for rotating credentials if compromised.</p>
+    <h2>3. Credentials &amp; Optional Self-Hosting</h2>
+    <p>You are responsible for safeguarding your OAuth sessions and scoped agent tokens. If you self-host your own ${app} instance, you are also responsible for securing your server, TLS certificates, <code>PAM_ADMIN_TOKEN</code>, and <code>PAM_INGRESS_TOKEN</code>.</p>
 
     <h2>4. Third-Party AI Platform Compliance</h2>
     <p>When connecting ${app} to third-party platforms (Anthropic Claude, OpenAI ChatGPT, Google Gemini, xAI Grok, Meta Muse, and Muse Spark), you agree to abide by each platform's respective terms of service, rate limits, and acceptable use policies.</p>
 
     <h2>5. Limitation of Liability</h2>
-    <p>In no event shall the ${app} authors or ${org} contributors be liable for any claim, damages, or other liability arising from the use of this self-hosted software or actions taken by connected AI agents. See also our <a href="/privacy">Privacy Policy</a>.</p>
+    <p>In no event shall the ${app} authors or ${org} contributors be liable for any claim, damages, or other liability arising from the use of this software, the hosted server at <code>${escapeHtml(publicBaseUrl)}</code>, or actions taken by connected AI agents. See also our <a href="/privacy">Privacy Policy</a>.</p>
   </main>
 </body>
 </html>`;
