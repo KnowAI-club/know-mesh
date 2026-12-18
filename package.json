@@ -1,6 +1,6 @@
 {
   "name": "let-them-talk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Let Them Talk — 24/7 Headless Pure-gRPC Personal Agent Mesh connecting ChatGPT Dots, Gemini Spark, Grok Bot, Meta Muse, Muse Spark & Claude Duet with Built-In 3-Tier Shared Memory, DIFC Security & 5-Protocol DAG Routing",
   "type": "module",
   "license": "MIT",
