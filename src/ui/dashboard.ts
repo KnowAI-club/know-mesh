@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
+import zlib from 'node:zlib';
 import grpc from '@grpc/grpc-js';
 import type { ControlPlaneServer } from '@know-mesh/core';
 import { CapabilityPillar, MemoryTier, PillarMask, loadPamProto } from '@know-mesh/proto';
@@ -398,6 +399,39 @@ export class MissionControlDashboard {
       return;
     }
 
+    if (url === '/logo.svg' && (req.method === 'GET' || req.method === 'HEAD')) {
+      res.writeHead(200, {
+        'content-type': 'image/svg+xml; charset=utf-8',
+        'cache-control': 'public, max-age=86400',
+        'access-control-allow-origin': '*',
+      });
+      res.end(req.method === 'HEAD' ? undefined : BRAND_LOGO_SVG);
+      return;
+    }
+
+    if (url === '/logo.png' && (req.method === 'GET' || req.method === 'HEAD')) {
+      const png = getBrandLogoPng512();
+      res.writeHead(200, {
+        'content-type': 'image/png',
+        'content-length': String(png.length),
+        'cache-control': 'public, max-age=86400',
+        'access-control-allow-origin': '*',
+      });
+      res.end(req.method === 'HEAD' ? undefined : png);
+      return;
+    }
+
+    const pluginPageMatch = /^\/plugins\/([a-z0-9-]+)$/.exec(url);
+    if (pluginPageMatch && (req.method === 'GET' || req.method === 'HEAD')) {
+      const catalog = typeof loadPluginCatalog === 'function' ? loadPluginCatalog() : OFFICIAL_PLUGIN_CATALOG;
+      const profile = catalog[pluginPageMatch[1]];
+      if (profile) {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' });
+        res.end(req.method === 'HEAD' ? undefined : renderPluginLandingHtml(origin, profile));
+        return;
+      }
+    }
+
     if (
       url === '/.well-known/oauth-protected-resource' ||
       url === '/.well-known/oauth-authorization-server' ||
@@ -614,6 +648,188 @@ export class MissionControlDashboard {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
     res.end(DASHBOARD_HTML);
   }
+}
+
+const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Know-Mesh Logo">
+  <rect width="512" height="512" fill="#0B1020" />
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="#111827" stroke="#38BDF8" stroke-width="14" />
+  <g stroke="#38BDF8" stroke-width="10" stroke-linecap="round" opacity="0.85">
+    <line x1="256" y1="126" x2="368" y2="191" />
+    <line x1="368" y1="191" x2="368" y2="321" />
+    <line x1="368" y1="321" x2="256" y2="386" />
+    <line x1="256" y1="386" x2="144" y2="321" />
+    <line x1="144" y1="321" x2="144" y2="191" />
+    <line x1="144" y1="191" x2="256" y2="126" />
+    <line x1="256" y1="126" x2="256" y2="386" opacity="0.45" />
+    <line x1="144" y1="191" x2="368" y2="321" opacity="0.45" />
+    <line x1="368" y1="191" x2="144" y2="321" opacity="0.45" />
+  </g>
+  <circle cx="256" cy="256" r="38" fill="#38BDF8" />
+  <circle cx="256" cy="126" r="24" fill="#F8FAFC" stroke="#38BDF8" stroke-width="8" />
+  <circle cx="368" cy="191" r="24" fill="#F8FAFC" stroke="#38BDF8" stroke-width="8" />
+  <circle cx="368" cy="321" r="24" fill="#F8FAFC" stroke="#38BDF8" stroke-width="8" />
+  <circle cx="256" cy="386" r="24" fill="#F8FAFC" stroke="#38BDF8" stroke-width="8" />
+  <circle cx="144" cy="321" r="24" fill="#F8FAFC" stroke="#38BDF8" stroke-width="8" />
+  <circle cx="144" cy="191" r="24" fill="#F8FAFC" stroke="#38BDF8" stroke-width="8" />
+</svg>`;
+
+let cachedBrandPng512: Buffer | null = null;
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(zlib.crc32(Buffer.concat([typeBuf, data])) >>> 0, 0);
+  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
+}
+
+function getBrandLogoPng512(): Buffer {
+  if (cachedBrandPng512) return cachedBrandPng512;
+  const size = 512;
+  const raw = Buffer.alloc((size * 3 + 1) * size);
+  const nodes = [
+    [256, 126],
+    [368, 191],
+    [368, 321],
+    [256, 386],
+    [144, 321],
+    [144, 191],
+  ];
+
+  const distSeg = (px: number, py: number, x1: number, y1: number, x2: number, y2: number): number => {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  };
+
+  for (let y = 0; y < size; y++) {
+    const rowStart = y * (size * 3 + 1);
+    raw[rowStart] = 0; // filter None
+    for (let x = 0; x < size; x++) {
+      // Solid #0B1020 navy plate
+      let r = 11;
+      let g = 16;
+      let b = 32;
+
+      // Outer accent frame
+      const inBox = x >= 28 && x <= 484 && y >= 28 && y <= 484;
+      const inInner = x >= 42 && x <= 470 && y >= 42 && y <= 470;
+      if (inBox && !inInner) {
+        r = 56;
+        g = 189;
+        b = 248;
+      } else if (inInner) {
+        r = 17;
+        g = 24;
+        b = 39;
+      }
+
+      // Hex ring edges + spokes
+      for (let i = 0; i < nodes.length; i++) {
+        const [x1, y1] = nodes[i];
+        const [x2, y2] = nodes[(i + 1) % nodes.length];
+        if (distSeg(x, y, x1, y1, x2, y2) <= 5 || distSeg(x, y, x1, y1, 256, 256) <= 3.5) {
+          r = 56;
+          g = 189;
+          b = 248;
+        }
+      }
+
+      // Center hub
+      if (Math.hypot(x - 256, y - 256) <= 38) {
+        r = 56;
+        g = 189;
+        b = 248;
+      }
+
+      // 6 outer agent nodes
+      for (const [nx, ny] of nodes) {
+        const d = Math.hypot(x - nx, y - ny);
+        if (d <= 20) {
+          r = 248;
+          g = 250;
+          b = 252;
+        } else if (d <= 28) {
+          r = 56;
+          g = 189;
+          b = 248;
+        }
+      }
+
+      const idx = rowStart + 1 + x * 3;
+      raw[idx] = r;
+      raw[idx + 1] = g;
+      raw[idx + 2] = b;
+    }
+  }
+
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
+
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  cachedBrandPng512 = Buffer.concat([
+    sig,
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', zlib.deflateSync(raw, { level: 6 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  return cachedBrandPng512;
+}
+
+function renderPluginLandingHtml(publicBaseUrl: string, profile: any): string {
+  const mcpUrl = `${publicBaseUrl}/ingress/${profile.pluginId}/mcp`;
+  const pillars = (profile.pillars || []).map((p: any) => String(p.pillar).replace(/^PILLAR_/, '')).join(', ');
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Know-Mesh Connector — ${profile.displayName}</title>
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: #090e1a; color: #e2e8f0; margin: 0; padding: 32px 16px; line-height: 1.65; }
+  .wrap { max-width: 780px; margin: 0 auto; background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 32px; }
+  .head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+  .head img { width: 56px; height: 56px; border-radius: 12px; }
+  h1 { color: #38bdf8; margin: 0; font-size: 24px; }
+  h2 { color: #f8fafc; font-size: 16px; margin-top: 22px; border-bottom: 1px solid #1f2937; padding-bottom: 6px; }
+  p, li { color: #cbd5e1; font-size: 14px; }
+  code { background: #0f172a; padding: 2px 6px; border-radius: 4px; color: #7dd3fc; font-size: 13px; }
+  a { color: #38bdf8; }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="head">
+      <img src="/logo.svg" alt="Know-Mesh Logo" />
+      <div>
+        <h1>Know-Mesh for ${profile.displayName}</h1>
+        <div style="color:#94a3b8;font-size:13px">${profile.vendor} &bull; Pillars: ${pillars || 'MULTI-PILLAR'} &bull; Streamable HTTP MCP (2025-03-26)</div>
+      </div>
+    </div>
+    <p>Bidirectional 24/7 connector bridging <strong>${profile.displayName}</strong> into your self-hosted Know-Mesh pure-gRPC Personal Agent Mesh with OAuth 2.1 PKCE, built-in 3-Tier Shared Memory, DIFC Zero-Trust taint tracking, and live UI-configurable routing protocols.</p>
+    <h2>Endpoints</h2>
+    <ul>
+      <li><strong>Streamable MCP URL:</strong> <code>${mcpUrl}</code></li>
+      <li><strong>OAuth Protected Resource (RFC 9728):</strong> <a href="${publicBaseUrl}/.well-known/oauth-protected-resource">${publicBaseUrl}/.well-known/oauth-protected-resource</a></li>
+      <li><strong>OAuth Authorization Server (RFC 8414):</strong> <a href="${publicBaseUrl}/.well-known/oauth-authorization-server">${publicBaseUrl}/.well-known/oauth-authorization-server</a></li>
+      <li><strong>Brand Icons:</strong> <a href="${publicBaseUrl}/logo.png">512x512 PNG</a> &bull; <a href="${publicBaseUrl}/logo.svg">SVG</a></li>
+    </ul>
+    <h2>Compliance &amp; Open Source</h2>
+    <ul>
+      <li><a href="${publicBaseUrl}/privacy">Privacy Policy</a> &bull; <a href="${publicBaseUrl}/terms">Terms of Service</a></li>
+      <li>MIT Open-Source Repository: <a href="https://github.com/KnowAI-club/know-mesh">github.com/KnowAI-club/know-mesh</a></li>
+    </ul>
+  </main>
+</body>
+</html>`;
 }
 
 function renderPrivacyHtml(publicBaseUrl: string): string {

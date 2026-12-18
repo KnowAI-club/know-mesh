@@ -23,11 +23,15 @@ Replace `mesh.knowaiclub.com` with your own domain if self-hosting elsewhere.
 | **OAuth Protected Resource (RFC 9728)** | `https://mesh.knowaiclub.com/.well-known/oauth-protected-resource` |
 | **OAuth Authorization Server (RFC 8414)** | `https://mesh.knowaiclub.com/.well-known/oauth-authorization-server` |
 | **OpenID Discovery Mirror** | `https://mesh.knowaiclub.com/.well-known/openid-configuration` |
-| **OAuth Authorize Endpoint** | `https://mesh.knowaiclub.com/oauth/authorize` |
-| **OAuth Token Endpoint** | `https://mesh.knowaiclub.com/oauth/token` |
-| **OAuth Dynamic Client Registration** | `https://mesh.knowaiclub.com/oauth/register` |
-| **Default OAuth Scopes** | `mesh:read mesh:write mesh:dispatch mesh:memory` |
+| **OAuth Authorize Endpoint** | `https://mesh.knowaiclub.com/ingress/oauth/authorize` |
+| **OAuth Token Endpoint** | `https://mesh.knowaiclub.com/ingress/oauth/token` |
+| **OAuth Dynamic Client Registration** | `https://mesh.knowaiclub.com/ingress/oauth/register` |
+| **Default OAuth Scopes** | `mcp:tools mcp:memory offline_access` |
+| **512x512 Solid-Plate Logo (PNG / SVG)** | `https://mesh.knowaiclub.com/logo.png` \| `https://mesh.knowaiclub.com/logo.svg` |
+| **Plugin Landing Pages** | `https://mesh.knowaiclub.com/plugins/<plugin_id>` |
 | **Source Repository (MIT)** | `https://github.com/KnowAI-club/know-mesh-plugins` |
+| **Standalone Claude Plugin Repo** | `https://github.com/KnowAI-club/know-mesh-claude-plugin` |
+| **Standalone Gemini Extension Repo** | `https://github.com/KnowAI-club/know-mesh-gemini-extension` |
 
 ---
 
@@ -95,13 +99,16 @@ Use these exact statements in marketplace review questionnaires:
 - **Secret Protection (DLP):** Every task instruction and memory write passes through an automatic in-process DLP scrubber that redacts API keys, Bearer tokens, and private keys before dispatch.
 - **Zero-Trust Security (DIFC + Ed25519):** External/untrusted inputs are tainted under Biba Integrity $\times$ Bell-LaPadula Confidentiality. Privileged or external-mutation tools are blocked until the human operator signs an Ed25519 Step-Up Approval in Mission Control or `pam approve <ticketId>`.
 - **Least-Privilege Scoped Auth:** Each connector receives an isolated HMAC-SHA256 scoped Bearer token or OAuth 2.1 PKCE (`S256`) grant restricted to its own `/ingress/<plugin_id>/mcp` route.
-- **Exposed MCP Tools (6 total):**
-  - `pam_submit_task` (dispatch task graph across user's connected personal agents)
-  - `pam_drain_inbox` (read pending tasks assigned by peer personal agents)
-  - `pam_reply_task` (submit completed task artifact back to CAS)
-  - `pam_memory_put` (write structured fact to 3-tier shared memory)
-  - `pam_memory_query` (FTS5 search over user's shared memory with DIFC taint labels)
-  - `pam_inspect_routes` (read-only view of live capability routing weights)
+- **Exposed MCP Tools (9 total, all annotated with MCP 2025-03-26 `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`):**
+  - `pam_submit_task` (`readOnlyHint: false`, `destructiveHint: false`, `openWorldHint: true`) — dispatch task graph across user's connected personal agents
+  - `pam_drain_inbox` (`readOnlyHint: true`, `destructiveHint: false`) — read pending tasks assigned by peer personal agents
+  - `pam_reply_task` (`readOnlyHint: false`, `destructiveHint: false`) — submit completed task artifact back to CAS
+  - `pam_memory_put` (`readOnlyHint: false`, `destructiveHint: false`) — write structured fact to 3-tier shared memory
+  - `pam_memory_query` (`readOnlyHint: true`, `destructiveHint: false`) — FTS5 search over user's shared memory with DIFC taint labels
+  - `pam_memory_link` (`readOnlyHint: false`, `destructiveHint: false`) — create typed causal edges between shared memory records
+  - `pam_memory_resolve` (`readOnlyHint: false`, `destructiveHint: false`) — resolve SimHash conflicts between canonical records
+  - `pam_artifact_feedback` (`readOnlyHint: false`, `destructiveHint: false`) — report consumer quality ACK/NACK to update Bandit router
+  - `pam_inspect_routes` (`readOnlyHint: true`, `destructiveHint: false`) — read-only view of live capability routing weights
 
 ---
 
@@ -117,22 +124,27 @@ Use these exact statements in marketplace review questionnaires:
 - **OAuth Client ID:** `know-mesh-claude-duet`
 
 #### A. Marketplace Submission Steps (Anthropic Connectors Directory & Claude Code Marketplace)
-1. **Claude Connectors Directory (Web / Desktop / Mobile):**
-   - Open the Anthropic Connectors / MCP Partner submission form via the Anthropic Console (`https://console.anthropic.com` / Claude Partner Portal).
+1. **Claude Connectors Directory & Claude Marketplace (`https://claude.ai/directory/manage`):**
+   - Open **[https://claude.ai/directory/manage](https://claude.ai/directory/manage)** (signed in as your organization Owner / Directory manager).
+   - Choose **MCP Connector** (or connect GitHub repo `KnowAI-club/know-mesh-claude-plugin` for the full Claude plugin with skills & hooks).
    - Fill in:
-     - **Connector Name:** `Know-Mesh (Claude Duet)`
+     - **Connector Name:** `Know-Mesh` *(do not include "Claude" in the plugin name)*
      - **Transport:** `Streamable HTTP MCP (2025-03-26)`
      - **Server URL:** `https://mesh.knowaiclub.com/ingress/claude-duet/mcp`
      - **Authentication:** `OAuth 2.1 (PKCE S256 + Dynamic Client Registration)`
      - **Protected Resource Metadata:** `https://mesh.knowaiclub.com/.well-known/oauth-protected-resource`
      - **Authorization Server Metadata:** `https://mesh.knowaiclub.com/.well-known/oauth-authorization-server`
-     - **Scopes:** `mesh:read mesh:write mesh:dispatch mesh:memory`
+     - **Scopes:** `mcp:tools mcp:memory offline_access`
+     - **Logo URL (512x512):** `https://mesh.knowaiclub.com/logo.png`
+     - **Homepage URL:** `https://mesh.knowaiclub.com/plugins/claude-duet`
      - **Privacy Policy URL:** `https://mesh.knowaiclub.com/privacy`
      - **Terms of Service URL:** `https://mesh.knowaiclub.com/terms`
      - **Permission Justification:** Paste Section 2 above; note that `claude-duet` is scoped to `CODING`, `MEMORY`, and `RESEARCH` pillars and enforces Ed25519 human approval for privileged actions.
-2. **Claude Code Plugin Marketplace:**
-   - Ensure `KnowAI-club/know-mesh-plugins` is public and tagged (`v1.0.0`) with `.claude-plugin/plugin.json`, `hooks/hooks.json`, and `skills/SKILL.md`.
-   - Submit the GitHub repository URL (`https://github.com/KnowAI-club/know-mesh-plugins/tree/main/catalog/claude-duet`) to the Claude Code Plugin Marketplace registry.
+2. **Claude Code Plugin Marketplace (Live Immediately):**
+   - Published publicly at `https://github.com/KnowAI-club/know-mesh-claude-plugin` (passes `claude plugin validate` with 0 errors):
+     ```bash
+     claude plugin marketplace add KnowAI-club/know-mesh-claude-plugin
+     ```
 
 #### B. Immediate Community Installation (Works Today)
 - **Claude Code CLI:**
@@ -153,20 +165,21 @@ Use these exact statements in marketplace review questionnaires:
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/chatgpt-dots/mcp`
 - **OAuth Client ID:** `know-mesh-chatgpt-dots`
 
-#### A. Marketplace Submission Steps (OpenAI ChatGPT Connectors / Apps Directory)
-1. Open the OpenAI Developer Platform (`https://platform.openai.com`) $\rightarrow$ **Apps / Connectors** $\rightarrow$ **Create MCP Connector**.
-2. Fill in:
-   - **Display Name:** `Know-Mesh (ChatGPT Dots)`
+#### A. Marketplace Submission Steps (OpenAI ChatGPT & Codex Plugin Directory)
+1. Open the OpenAI Developer Platform (`https://platform.openai.com`) $\rightarrow$ **Apps / Plugins** $\rightarrow$ **Create Draft / Upload Plugin ZIP** (requires verified developer identity & `api.apps.write` permission).
+2. Upload **`dist/marketplace/know-mesh-chatgpt-dots.zip`** (contains `.codex-plugin/plugin.json`, `.mcp.json`, and `skills/know-mesh/SKILL.md`).
+3. Verify metadata fields:
+   - **Display Name:** `Know-Mesh` *(OpenAI forbids generic suffixes like "MCP" or "Plugin" in the name)*
    - **MCP Server URL:** `https://mesh.knowaiclub.com/ingress/chatgpt-dots/mcp`
    - **Transport:** `Streamable HTTP`
    - **Auth Method:** `OAuth 2.1 (Auto-Discovery via /.well-known/oauth-authorization-server)`
-   - **Authorization URL:** `https://mesh.knowaiclub.com/oauth/authorize`
-   - **Token URL:** `https://mesh.knowaiclub.com/oauth/token`
-   - **Scopes:** `mesh:read mesh:write mesh:dispatch mesh:memory`
+   - **Authorization URL:** `https://mesh.knowaiclub.com/ingress/oauth/authorize?plugin_id=chatgpt-dots`
+   - **Token URL:** `https://mesh.knowaiclub.com/ingress/oauth/token`
+   - **Scopes:** `mcp:tools mcp:memory offline_access`
+   - **Icon URL (512x512):** `https://mesh.knowaiclub.com/logo.png`
    - **Privacy Policy URL:** `https://mesh.knowaiclub.com/privacy`
    - **Terms of Service URL:** `https://mesh.knowaiclub.com/terms`
-   - **Tool Annotations & Review Notes:** Mark `pam_drain_inbox`, `pam_memory_query`, and `pam_inspect_routes` as `readOnlyHint: true`; mark `pam_submit_task`, `pam_reply_task`, and `pam_memory_put` as state-modifying with human-in-the-loop DIFC protection (paste Section 2).
-3. Upload `dist/marketplace/know-mesh-chatgpt-dots.zip` if prompted for skill assets, attach a reviewer test token from `pam tokens`, and submit for directory review.
+   - **Reviewer Test Token:** Paste the scoped `chatgpt-dots` token from `pam tokens` (works directly in the OAuth consent form without complex signup or 2FA).
 
 #### B. Immediate Community Installation (Works Today)
 - **ChatGPT Settings (Developer Mode / Custom MCP Connector):**
@@ -184,17 +197,16 @@ Use these exact statements in marketplace review questionnaires:
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/gemini-spark/mcp`
 - **OAuth Client ID:** `know-mesh-gemini-spark`
 
-#### A. Marketplace Submission Steps (Google Gemini CLI Extensions & Workspace Marketplace)
-1. **Gemini CLI Extensions Registry:**
-   - Ensure `KnowAI-club/know-mesh-plugins` is public with `catalog/gemini-spark/gemini-extension.json` and `GEMINI.md` at the extension root (or publish a dedicated release branch/tag).
-   - Submit to the Gemini CLI Extensions gallery (`https://geminicli.com/extensions/`) with repository URL `https://github.com/KnowAI-club/know-mesh-plugins` and extension subdir `catalog/gemini-spark`.
-2. **Google Workspace / Gemini Enterprise Connector:**
+#### A. Marketplace Submission Steps (Google Gemini CLI Extensions Gallery — Automated!)
+1. **Gemini CLI Extensions Gallery (`https://geminicli.com/extensions/`) — Published Automatically via GitHub Crawler:**
+   - Published publicly at `https://github.com/KnowAI-club/know-mesh-gemini-extension` with `gemini-extension.json` at repo root, topic **`gemini-cli-extension`**, and GitHub Release `v1.0.0`. Google's daily crawler automatically indexes and lists it in the official gallery with no manual form required.
+2. **Google Workspace / Gemini Enterprise Connector (Optional Enterprise Listing):**
    - Open Google Cloud Console $\rightarrow$ **Google Workspace Marketplace SDK** / **Gemini Enterprise Extensions**.
    - Configure:
-     - **Connector Name:** `Know-Mesh (Gemini Spark)`
+     - **Connector Name:** `Know-Mesh`
      - **MCP HTTP URL:** `https://mesh.knowaiclub.com/ingress/gemini-spark/mcp`
      - **OAuth Discovery:** `https://mesh.knowaiclub.com/.well-known/oauth-authorization-server`
-     - **Scopes:** `mesh:read mesh:write mesh:dispatch mesh:memory`
+     - **Scopes:** `mcp:tools mcp:memory offline_access`
      - **Privacy Policy:** `https://mesh.knowaiclub.com/privacy`
      - **Terms of Service:** `https://mesh.knowaiclub.com/terms`
      - **Review Notes:** Paste Section 2; highlight `TRUSTED_CONNECTOR` ceiling and Google Workspace task pillar delegation.
@@ -225,18 +237,19 @@ Use these exact statements in marketplace review questionnaires:
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/grok-bot/mcp`
 - **OAuth Client ID:** `know-mesh-grok-bot`
 
-#### A. Marketplace Submission Steps (xAI Grok Plugs / Remote MCP Connectors)
-1. Open the xAI Developer Console (`https://console.x.ai`) $\rightarrow$ **MCP Connectors / Plugs** $\rightarrow$ **Submit Connector**.
+#### A. Marketplace Submission Steps (xAI Grok Bot & Grok Build Marketplace)
+1. Open the official xAI submission portal: **[https://x.ai/bot/marketplace/submit-a-plugin](https://x.ai/bot/marketplace/submit-a-plugin)**.
 2. Fill in:
-   - **Plug Name:** `Know-Mesh (Grok Bot)`
+   - **Organization Handle:** `knowaiclub`
+   - **Plugin Name:** `Know-Mesh`
+   - **Target Platforms:** `Grok Bot`, `Grok Build`, `Grok`
    - **Transport:** `Streamable HTTP MCP`
-   - **Endpoint URL:** `https://mesh.knowaiclub.com/ingress/grok-bot/mcp`
-   - **Auth:** `Bearer Token` or `OAuth 2.1 (PKCE)` (`https://mesh.knowaiclub.com/.well-known/oauth-authorization-server`)
-   - **Scopes:** `mesh:read mesh:dispatch mesh:memory`
-   - **Privacy Policy URL:** `https://mesh.knowaiclub.com/privacy`
-   - **Terms of Service URL:** `https://mesh.knowaiclub.com/terms`
-   - **Security Note for Reviewers:** Explicitly highlight that `grok-bot` is locked to `UNTRUSTED_EXTERNAL` integrity ceiling and `READ_ONLY` sink effect in the Know-Mesh DIFC lattice, completely neutralizing prompt-injection / Confused Deputy attacks from live X/web firehose content.
-3. Attach `dist/marketplace/know-mesh-grok-bot.zip` and submit.
+   - **MCP Server URL:** `https://mesh.knowaiclub.com/ingress/grok-bot/mcp`
+   - **Public Solid-Plate Square Logo URL (512x512):** `https://mesh.knowaiclub.com/logo.png` (or `/logo.svg`)
+   - **Auth:** `OAuth 2.1 (PKCE S256)` (`https://mesh.knowaiclub.com/.well-known/oauth-authorization-server`)
+   - **Scopes:** `mcp:tools mcp:memory offline_access`
+   - **Homepage / Privacy / Terms:** `https://mesh.knowaiclub.com/plugins/grok-bot` | `/privacy` | `/terms`
+   - **Security Note & Test Instructions:** Paste Section 2 plus the scoped `grok-bot` token from `pam tokens`. Highlight that `grok-bot` is locked to `UNTRUSTED_EXTERNAL` integrity ceiling and `READ_ONLY` sink effect in the Know-Mesh DIFC lattice, completely neutralizing prompt-injection / Confused Deputy attacks from live X/web firehose content.
 
 #### B. Immediate Community Installation (Works Today)
 - **xAI API / Grok Remote MCP Tool:**
