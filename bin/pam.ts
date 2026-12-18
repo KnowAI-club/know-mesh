@@ -236,7 +236,7 @@ if (cmd === 'demo') {
   console.log(`Initialized ${envFile} (chmod 600) for domain: ${domain}`);
   console.log('Next steps:');
   console.log('  - Standalone VPS (auto Let\'s Encrypt via Caddy) : docker compose up -d --build');
-  console.log('  - Behind existing Nginx / Traefik proxy         : docker compose -f deploy/docker-compose.reverse-proxy.yml up -d --build');
+  console.log('  - Behind existing Nginx / Traefik proxy         : docker compose --env-file .env -f deploy/docker-compose.reverse-proxy.yml up -d --build');
   console.log(`  - Verify live deployment                        : node --no-warnings ./bin/pam.ts doctor --url https://${domain}`);
 } else if (cmd === 'doctor') {
   const targetUrl = getArg(

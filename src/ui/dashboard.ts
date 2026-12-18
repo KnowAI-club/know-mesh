@@ -510,7 +510,7 @@ export class MissionControlDashboard {
     if (url === '/settings' && req.method === 'GET') {
       const snap = this.core.settingsStore.getSnapshot();
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, ...snap }));
+      res.end(JSON.stringify({ ok: true, version: snap.revision, ...snap }));
       return;
     }
 
@@ -523,7 +523,7 @@ export class MissionControlDashboard {
         const snap = this.core.settingsStore.update(patch, actor, merge);
         this.onSettingsChanged?.(snap.settings);
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-        res.end(JSON.stringify({ ok: true, ...snap }));
+        res.end(JSON.stringify({ ok: true, version: snap.revision, ...snap }));
       } catch (err: any) {
         res.writeHead(400, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: err?.message || 'Invalid settings payload' }));
@@ -535,7 +535,7 @@ export class MissionControlDashboard {
       const snap = this.core.settingsStore.reset('mission-control-ui');
       this.onSettingsChanged?.(snap.settings);
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, ...snap }));
+      res.end(JSON.stringify({ ok: true, version: snap.revision, ...snap }));
       return;
     }
 

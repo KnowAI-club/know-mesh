@@ -49,7 +49,7 @@ If your server or LAN already terminates TLS on an existing Nginx or Traefik pro
 ```bash
 node --no-warnings ./bin/pam.ts init --domain mesh.yourdomain.com --bind-ip 127.0.0.1
 # (Or set PAM_BIND_IP=<your-lan-ip> in .env if Nginx runs on a separate proxy VM)
-docker compose -f deploy/docker-compose.reverse-proxy.yml up -d --build
+docker compose --env-file .env -f deploy/docker-compose.reverse-proxy.yml up -d --build
 ```
 
 Copy `deploy/nginx.conf.example` into `/etc/nginx/sites-available/know-mesh.conf`, replace `mesh.example.com` and `127.0.0.1` with your domain and upstream IP, run `nginx -t && systemctl reload nginx`, and ensure your proxy passes:
@@ -60,7 +60,7 @@ Copy `deploy/nginx.conf.example` into `/etc/nginx/sites-available/know-mesh.conf
 ### 3. Home Lab Behind NAT (Cloudflare Tunnel or Tailscale Funnel)
 
 No public static IP required:
-1. Run `docker compose -f deploy/docker-compose.reverse-proxy.yml up -d --build` (binds `127.0.0.1:{50051,8443,8080}`).
+1. Run `docker compose --env-file .env -f deploy/docker-compose.reverse-proxy.yml up -d --build` (binds `127.0.0.1:{50051,8443,8080}`).
 2. Route `/ingress/*`, `/.well-known/*`, and `/healthz` to `http://127.0.0.1:8443` and `/` to `http://127.0.0.1:8080` in your `cloudflared` ingress config or Tailscale Serve/Funnel rules.
 3. Set `PAM_DOMAIN=mesh.yourdomain.com` in `.env` so OAuth 2.1 metadata advertises your public HTTPS origin.
 
