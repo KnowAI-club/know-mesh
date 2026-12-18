@@ -841,6 +841,8 @@ function renderPluginLandingHtml(publicBaseUrl: string, profile: any, brand: Mes
       </div>
     </div>
     <p>Bidirectional 24/7 connector bridging <strong>${escapeHtml(profile.displayName)}</strong> into your self-hosted ${app} pure-gRPC Personal Agent Mesh with OAuth 2.1 PKCE, built-in 3-Tier Shared Memory, DIFC Zero-Trust taint tracking, and live UI-configurable routing protocols.</p>
+    <h2>Third-Party AI Models &amp; Who Writes Answers</h2>
+    <p>When you delegate a task via <code>pam_submit_task</code>, your request is sent through your self-hosted ${app} server to the selected external AI model, and that AI model writes the answer you read. Supported external AI models and the companies that run them include <strong>OpenAI (ChatGPT and Codex)</strong>, <strong>Google (Gemini)</strong>, <strong>xAI (Grok)</strong>, <strong>Meta (Meta AI, Muse, and Muse Spark)</strong>, and <strong>Anthropic (Claude)</strong>.</p>
     <h2>Endpoints</h2>
     <ul>
       <li><strong>Streamable MCP URL:</strong> <code>${escapeHtml(mcpUrl)}</code></li>
@@ -893,6 +895,9 @@ function renderPrivacyHtml(publicBaseUrl: string, brand: MeshBrandingSettings): 
 
     <h2>3. Automatic DLP Secret Redaction</h2>
     <p>Before task instructions or memory entries are dispatched or persisted, the ${app} Control Server runs an in-process Data Loss Prevention (DLP) scrubber that automatically detects and redacts API keys, Bearer tokens, private keys, and high-entropy credentials.</p>
+
+    <h2>4. Cross-Model Delegation Disclosure</h2>
+    <p>When you delegate a task via <code>pam_submit_task</code>, your prompt is forwarded only to the external AI model services that you explicitly connect to your self-hosted ${app} server—specifically <strong>OpenAI (ChatGPT / Codex)</strong>, <strong>Google (Gemini)</strong>, <strong>xAI (Grok)</strong>, <strong>Meta (Meta AI / Muse &amp; Muse Spark)</strong>, and <strong>Anthropic (Claude)</strong>—and the selected external AI model writes the returned response.</p>
 
     <h2>4. DIFC Zero-Trust Taint Isolation</h2>
     <p>Every memory read and cross-agent artifact is labeled under a Decentralized Information Flow Control (DIFC) lattice combining Biba Integrity levels and Bell-LaPadula Confidentiality masks. Untrusted external inputs (such as live web/social feeds) cannot trigger privileged writes or exfiltrate private workspace data without an explicit Ed25519 human step-up signature.</p>

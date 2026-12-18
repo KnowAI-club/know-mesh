@@ -421,6 +421,20 @@ if (cmd === 'demo') {
     const stageDir = path.join(stagingRoot, `${appSlug}-${id}`);
     fs.cpSync(srcDir, stageDir, { recursive: true });
 
+    // Strip runtime TypeScript drivers and vendor-restricted files from marketplace ZIP bundles
+    for (const stripFile of ['driver.ts', 'workspace-bridge.ts']) {
+      const target = path.join(stageDir, stripFile);
+      if (fs.existsSync(target)) fs.rmSync(target, { force: true });
+    }
+    if (id === 'claude-duet') {
+      const hooksDir = path.join(stageDir, 'hooks');
+      if (fs.existsSync(hooksDir)) fs.rmSync(hooksDir, { recursive: true, force: true });
+    }
+    if (id === 'chatgpt-dots') {
+      const rootPluginJson = path.join(stageDir, 'plugin.json');
+      if (fs.existsSync(rootPluginJson)) fs.rmSync(rootPluginJson, { force: true });
+    }
+
     const files = walkFiles(stageDir);
     const jsonManifests: string[] = [];
 
