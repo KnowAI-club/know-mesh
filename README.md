@@ -14,7 +14,7 @@ Connect **ChatGPT (OpenAI Dots)**, **Gemini Spark (Tasks in Gemini)**, **Grok Bo
 
 ```bash
 git clone --recurse-submodules https://github.com/KnowAI-club/let-them-talk.git
-cd know-mesh
+cd let-them-talk
 ./scripts/install.sh --domain mesh.yourdomain.com
 ```
 
@@ -31,5 +31,6 @@ npm run up      # Control Server + Cloud Ingress + Mission Control UI
 - **Self-Hosting Guide (5 Topologies):** [docs/SELF-HOSTING-GUIDE.md](./docs/SELF-HOSTING-GUIDE.md)
 - **Live Runtime Settings & 5 Routing Protocols:** [docs/RUNTIME-SETTINGS-AND-ROUTING.md](./docs/RUNTIME-SETTINGS-AND-ROUTING.md)
 - **Plugin Marketplace Publishing Guide:** [docs/PLUGIN-PUBLISHING-GUIDE.md](./docs/PLUGIN-PUBLISHING-GUIDE.md)
+- **Multi-Channel Launch & Marketing Kit:** [docs/MARKETING-LAUNCH-KIT.md](./docs/MARKETING-LAUNCH-KIT.md)
 - **Complete Architecture & Component Docs:** [docs/ARCHITECTURE_MASTER.md](./docs/ARCHITECTURE_MASTER.md)
 - **Contributing:** [CONTRIBUTING.md](./CONTRIBUTING.md)
