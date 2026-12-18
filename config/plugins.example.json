@@ -1,0 +1,23 @@
+{
+  "plugins": [
+    {
+      "pluginId": "perplexity-pro",
+      "displayName": "Perplexity Research Agent",
+      "vendor": "Perplexity",
+      "ingressPath": "/ingress/perplexity-pro/mcp",
+      "supportsYield": true,
+      "maxConcurrency": 4,
+      "sourceIntegrityCeiling": "INTEGRITY_UNTRUSTED_EXTERNAL",
+      "allowedNamespaces": ["global", "project:*"],
+      "pillars": [
+        {
+          "pillar": "PILLAR_RESEARCH",
+          "supported_features_mask": 4,
+          "prior_weight": 0.94,
+          "max_sink_effect": "EFFECT_READ_ONLY",
+          "allowed_egress_conf_mask": 3
+        }
+      ]
+    }
+  ]
+}

@@ -4,8 +4,7 @@ import grpc from '@grpc/grpc-js';
 import type { ControlPlaneServer } from '@know-mesh/core';
 import { CapabilityPillar, MemoryTier, PillarMask, loadPamProto } from '@know-mesh/proto';
 import * as pluginsPkg from '@know-mesh/plugins';
-import { OFFICIAL_PLUGIN_CATALOG } from '@know-mesh/plugins';
-import type { OfficialPluginId } from '@know-mesh/plugins';
+import { OFFICIAL_PLUGIN_CATALOG, loadPluginCatalog } from '@know-mesh/plugins';
 
 export interface MissionControlOptions {
   host?: string;
@@ -13,6 +12,7 @@ export interface MissionControlOptions {
   adminToken?: string;
   ingressToken?: string;
   publicBaseUrl?: string;
+  onSettingsChanged?: (settings: any) => void;
 }
 
 const MAX_JSON_BODY_BYTES = 1024 * 1024;
@@ -113,6 +113,7 @@ export class MissionControlDashboard {
   cookieDigest: string;
   sseClients: Set<http.ServerResponse>;
   keepaliveTimer: NodeJS.Timeout | null;
+  onSettingsChanged?: (settings: any) => void;
 
   constructor(core: ControlPlaneServer, opts: MissionControlOptions = {}) {
     this.core = core;
@@ -122,11 +123,11 @@ export class MissionControlDashboard {
       opts.adminToken || process.env.PAM_ADMIN_TOKEN || process.env.PAM_SHARED_SECRET || 'know-mesh-dev-secret';
     this.ingressToken =
       opts.ingressToken || process.env.PAM_INGRESS_TOKEN || process.env.PAM_SHARED_SECRET || this.adminToken;
-    const defaultDomain = process.env.PAM_DOMAIN || 'mesh.knowaiclub.com';
-    this.publicBaseUrl = (opts.publicBaseUrl || `https://${defaultDomain}`).replace(/\/+$/, '');
+    this.publicBaseUrl = (opts.publicBaseUrl || '').trim().replace(/\/+$/, '');
     this.cookieDigest = crypto.createHash('sha256').update(`pam_ui:${this.adminToken}`).digest('hex');
     this.sseClients = new Set();
     this.keepaliveTimer = null;
+    this.onSettingsChanged = opts.onSettingsChanged;
     this.server = http.createServer((req, res) => {
       void this.route(req, res);
     });
@@ -320,11 +321,25 @@ export class MissionControlDashboard {
     return promoted || { memory_id: winningId, status: 'ACTIVE', superseded: losingId };
   }
 
-  private buildConnectorsPayload(): Record<string, unknown> {
-    const pluginIds = Object.keys(OFFICIAL_PLUGIN_CATALOG) as OfficialPluginId[];
+  private getOrigin(req: http.IncomingMessage): string {
+    const resolver = (pluginsPkg as any).resolvePublicBaseUrl;
+    if (typeof resolver === 'function') {
+      return resolver(req, this.publicBaseUrl);
+    }
+    if (this.publicBaseUrl) return this.publicBaseUrl;
+    if (process.env.PAM_PUBLIC_URL) return process.env.PAM_PUBLIC_URL.replace(/\/+$/, '');
+    if (process.env.PAM_DOMAIN) return `https://${process.env.PAM_DOMAIN}`;
+    const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:8080').split(',')[0].trim();
+    return `${proto}://${host}`.replace(/\/+$/, '');
+  }
+
+  private buildConnectorsPayload(origin: string): Record<string, unknown> {
+    const catalog = typeof loadPluginCatalog === 'function' ? loadPluginCatalog() : OFFICIAL_PLUGIN_CATALOG;
+    const pluginIds = Object.keys(catalog);
     const connectors = pluginIds.map((id) => {
-      const profile = OFFICIAL_PLUGIN_CATALOG[id];
-      const mcpUrl = `${this.publicBaseUrl}/ingress/${id}/mcp`;
+      const profile = catalog[id];
+      const mcpUrl = `${origin}/ingress/${id}/mcp`;
       const scopedToken = deriveScopedToken(this.ingressToken, id);
       return {
         plugin_id: id,
@@ -351,16 +366,16 @@ export class MissionControlDashboard {
     });
 
     return {
-      public_base_url: this.publicBaseUrl,
-      privacy_url: `${this.publicBaseUrl}/privacy`,
-      terms_url: `${this.publicBaseUrl}/terms`,
+      public_base_url: origin,
+      privacy_url: `${origin}/privacy`,
+      terms_url: `${origin}/terms`,
       oauth: {
-        protected_resource_metadata: `${this.publicBaseUrl}/.well-known/oauth-protected-resource`,
-        authorization_server_metadata: `${this.publicBaseUrl}/.well-known/oauth-authorization-server`,
-        openid_configuration: `${this.publicBaseUrl}/.well-known/openid-configuration`,
-        authorization_endpoint: `${this.publicBaseUrl}/oauth/authorize`,
-        token_endpoint: `${this.publicBaseUrl}/oauth/token`,
-        registration_endpoint: `${this.publicBaseUrl}/oauth/register`,
+        protected_resource_metadata: `${origin}/.well-known/oauth-protected-resource`,
+        authorization_server_metadata: `${origin}/.well-known/oauth-authorization-server`,
+        openid_configuration: `${origin}/.well-known/openid-configuration`,
+        authorization_endpoint: `${origin}/ingress/oauth/authorize`,
+        token_endpoint: `${origin}/ingress/oauth/token`,
+        registration_endpoint: `${origin}/ingress/oauth/register`,
       },
       connectors,
     };
@@ -368,17 +383,18 @@ export class MissionControlDashboard {
 
   private async route(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const url = (req.url || '/').split('?')[0];
+    const origin = this.getOrigin(req);
 
     // 1. Unauthenticated Public Marketplace Compliance & OAuth Discovery Endpoints
     if (url === '/privacy' && (req.method === 'GET' || req.method === 'HEAD')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' });
-      res.end(req.method === 'HEAD' ? undefined : renderPrivacyHtml(this.publicBaseUrl));
+      res.end(req.method === 'HEAD' ? undefined : renderPrivacyHtml(origin));
       return;
     }
 
     if (url === '/terms' && (req.method === 'GET' || req.method === 'HEAD')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' });
-      res.end(req.method === 'HEAD' ? undefined : renderTermsHtml(this.publicBaseUrl));
+      res.end(req.method === 'HEAD' ? undefined : renderTermsHtml(origin));
       return;
     }
 
@@ -391,13 +407,13 @@ export class MissionControlDashboard {
       const oauthHandler = (pluginsPkg as any).handleWellKnownAndOAuth;
       if (typeof oauthHandler === 'function') {
         const handled = await oauthHandler(req, res, {
-          publicBaseUrl: this.publicBaseUrl,
+          publicBaseUrl: origin,
           masterToken: this.ingressToken,
           pluginIds: Object.keys(OFFICIAL_PLUGIN_CATALOG),
         });
         if (handled) return;
       }
-      if (fallbackWellKnownResponse(url, res, this.publicBaseUrl)) {
+      if (fallbackWellKnownResponse(url, res, origin)) {
         return;
       }
     }
@@ -484,15 +500,48 @@ export class MissionControlDashboard {
         limit: 30,
       });
       const tickets = [...this.core.security.tickets.values()].filter((t) => !t.resolved);
+      const routing_protocol = this.core.settingsStore.get().routing.protocol;
 
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify({ routes, memories, tickets }));
+      res.end(JSON.stringify({ routes, memories, tickets, routing_protocol }));
+      return;
+    }
+
+    if (url === '/settings' && req.method === 'GET') {
+      const snap = this.core.settingsStore.getSnapshot();
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, ...snap }));
+      return;
+    }
+
+    if (url === '/settings' && req.method === 'PUT') {
+      try {
+        const body = await readJsonBody(req);
+        const patch = body && typeof body.settings === 'object' && body.settings !== null ? body.settings : body;
+        const merge = body?.merge !== false;
+        const actor = typeof body?.actor === 'string' && body.actor.trim() ? body.actor.trim() : 'mission-control-ui';
+        const snap = this.core.settingsStore.update(patch, actor, merge);
+        this.onSettingsChanged?.(snap.settings);
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, ...snap }));
+      } catch (err: any) {
+        res.writeHead(400, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err?.message || 'Invalid settings payload' }));
+      }
+      return;
+    }
+
+    if (url === '/settings/reset' && req.method === 'POST') {
+      const snap = this.core.settingsStore.reset('mission-control-ui');
+      this.onSettingsChanged?.(snap.settings);
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, ...snap }));
       return;
     }
 
     if (url === '/connectors' && req.method === 'GET') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-      res.end(JSON.stringify(this.buildConnectorsPayload()));
+      res.end(JSON.stringify(this.buildConnectorsPayload(origin)));
       return;
     }
 
@@ -735,7 +784,13 @@ const DASHBOARD_HTML = `<!doctype html>
   button.sec { background: #1e293b; color: #cbd5e1; margin-right: 6px; }
   button.sec:hover { background: #334155; }
   .launcher { display: grid; gap: 10px; }
-  textarea, input[type="text"] { width: 100%; background: #090e1a; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; font-size: 13px; font-family: inherit; }
+  textarea, input[type="text"], input[type="number"], select { width: 100%; background: #090e1a; color: #f8fafc; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; }
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+  .check-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; }
+  .check-row label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: #0f172a; border: 1px solid #1f2937; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+  .settings-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .settings-msg { font-size: 12px; color: #93c5fd; font-family: ui-monospace, monospace; }
   .pillars { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .pillars label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; background: #0f172a; border: 1px solid #1f2937; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
   .dispatch-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -788,6 +843,60 @@ const DASHBOARD_HTML = `<!doctype html>
       <div id="connectors" class="conn-grid"></div>
     </div>
 
+    <div class="card wide">
+      <h2>Runtime Settings &amp; Routing Protocol <span id="cfg-ver" class="badge">Loading...</span></h2>
+      <div class="settings-grid">
+        <div class="field">
+          <label for="cfg-proto">Routing Protocol (Hot-Swappable)</label>
+          <select id="cfg-proto">
+            <option value="BANDIT_UTILITY">BANDIT_UTILITY (Beta-Bernoulli + Little's Law)</option>
+            <option value="STRICT_PRIORITY">STRICT_PRIORITY (Ordered Preference List)</option>
+            <option value="LOWEST_LATENCY">LOWEST_LATENCY (Fastest EWMA)</option>
+            <option value="ROUND_ROBIN">ROUND_ROBIN (Deterministic Cycling)</option>
+            <option value="STICKY_AFFINITY">STICKY_AFFINITY (Sticky Until Unhealthy)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfg-gamma">Bandit Forgetting Gamma (0.5 - 1.0)</label>
+          <input id="cfg-gamma" type="number" step="0.01" min="0.5" max="1" />
+        </div>
+        <div class="field">
+          <label for="cfg-cb">Circuit Breaker Failure Threshold</label>
+          <input id="cfg-cb" type="number" step="1" min="1" max="50" />
+        </div>
+        <div class="field">
+          <label for="cfg-simhash">SimHash Conflict Threshold (bits)</label>
+          <input id="cfg-simhash" type="number" step="1" min="0" max="64" />
+        </div>
+        <div class="field">
+          <label for="cfg-maxnodes">Max DAG Nodes</label>
+          <input id="cfg-maxnodes" type="number" step="1" min="1" max="100" />
+        </div>
+      </div>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="cfg-offline" /> Allow Offline WAL Queueing (24/7 Cloud)</label>
+        <label><input type="checkbox" id="cfg-dlp" /> Enable Automatic DLP Secret Redaction</label>
+      </div>
+
+      <div class="settings-grid" id="cfg-priorities"></div>
+
+      <div style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;margin-bottom:4px">Enabled Plugins (Uncheck to Drain/Disable Live)</div>
+      <div class="check-row" id="cfg-plugins"></div>
+
+      <details style="margin-top:8px">
+        <summary style="cursor:pointer;font-size:12px;color:#38bdf8;margin-bottom:8px">Advanced Raw JSON (Tool Policies, Slot Aliases, Plugin Overrides, Transport Timers)</summary>
+        <textarea id="cfg-raw" rows="10" style="font-family:ui-monospace,monospace;font-size:12px"></textarea>
+      </details>
+
+      <div class="settings-actions">
+        <button class="primary" onclick="saveSettings(false)">Save &amp; Hot-Reload</button>
+        <button class="sec" onclick="saveSettings(true)">Apply Raw JSON</button>
+        <button class="sec" onclick="resetSettings()">Reset Defaults</button>
+        <span id="cfg-msg" class="settings-msg"></span>
+      </div>
+    </div>
+
     <div class="card">
       <h2>Pending Ed25519 Step-Up Approvals</h2>
       <div id="tickets" class="log"></div>
@@ -799,7 +908,7 @@ const DASHBOARD_HTML = `<!doctype html>
     </div>
 
     <div class="card">
-      <h2>Capability Bandit Routes</h2>
+      <h2>Capability Routes <span id="active-proto" class="badge">BANDIT_UTILITY</span></h2>
       <div id="routes" class="log"></div>
     </div>
 
@@ -921,6 +1030,10 @@ async function refresh() {
   if (r.status === 401) { location.reload(); return; }
   const s = await r.json();
 
+  if (s.routing_protocol) {
+    document.getElementById('active-proto').textContent = s.routing_protocol;
+  }
+
   document.getElementById('routes').innerHTML = Object.entries(s.routes || {}).map(([p, list]) =>
     '<div class="row"><b>' + esc(p) + '</b><br>' + list.map(c =>
       '<span class="badge ' + (c.online ? 'ok' : 'warn') + '">' + esc(c.plugin_id) + ' (' + esc(c.utility_score) + ')</span>'
@@ -960,10 +1073,130 @@ async function refresh() {
   }).join('') || 'No pending approvals.';
 }
 
+let loadedSettings = null;
+const PILLARS_ORDER = ['PILLAR_RESEARCH', 'PILLAR_CONTENT', 'PILLAR_MEMORY', 'PILLAR_TASKS', 'PILLAR_CODING'];
+
+async function loadSettings() {
+  const r = await fetch('/settings');
+  if (r.status === 401) { location.reload(); return; }
+  const data = await r.json();
+  if (!data.ok || !data.settings) return;
+  loadedSettings = data.settings;
+  const s = data.settings;
+  document.getElementById('cfg-ver').textContent = 'v' + data.version + ' • ' + s.routing.protocol;
+  document.getElementById('cfg-proto').value = s.routing.protocol;
+  document.getElementById('cfg-gamma').value = s.routing.forgetting_gamma;
+  document.getElementById('cfg-cb').value = s.routing.circuit_breaker_failure_threshold;
+  document.getElementById('cfg-simhash').value = s.memory.simhash_hamming_threshold;
+  document.getElementById('cfg-maxnodes').value = s.dag.max_dag_nodes;
+  document.getElementById('cfg-offline').checked = Boolean(s.routing.allow_offline_wal_queueing);
+  document.getElementById('cfg-dlp').checked = Boolean(s.security.dlp_enabled);
+
+  document.getElementById('cfg-priorities').innerHTML = PILLARS_ORDER.map(p => {
+    const list = (s.routing.preferred_plugins_by_pillar && s.routing.preferred_plugins_by_pillar[p]) || [];
+    const sla = (s.routing.pillar_sla_ms && s.routing.pillar_sla_ms[p]) || 20000;
+    return '<div class="field">' +
+      '<label>' + esc(p.replace('PILLAR_', '')) + ' Priority (comma-separated) &amp; SLA ms</label>' +
+      '<input type="text" data-pref-pillar="' + esc(p) + '" value="' + esc(list.join(', ')) + '" style="margin-bottom:4px" />' +
+      '<input type="number" data-sla-pillar="' + esc(p) + '" value="' + esc(sla) + '" min="500" step="500" />' +
+      '</div>';
+  }).join('');
+
+  const disabled = new Set(s.routing.disabled_plugins || []);
+  const pluginIds = Object.keys(connectorCache).length > 0
+    ? Object.keys(connectorCache)
+    : ['claude-duet', 'chatgpt-dots', 'gemini-spark', 'grok-bot', 'meta-muse', 'muse-spark'];
+  document.getElementById('cfg-plugins').innerHTML = pluginIds.map(id =>
+    '<label><input type="checkbox" class="cfg-plug" value="' + esc(id) + '"' + (disabled.has(id) ? '' : ' checked') + ' /> ' + esc(id) + '</label>'
+  ).join('');
+
+  document.getElementById('cfg-raw').value = JSON.stringify(s, null, 2);
+}
+
+async function saveSettings(useRaw) {
+  const msg = document.getElementById('cfg-msg');
+  msg.textContent = 'Saving...';
+  try {
+    let payload;
+    if (useRaw) {
+      payload = { settings: JSON.parse(document.getElementById('cfg-raw').value), merge: false };
+    } else {
+      const preferred_plugins_by_pillar = {};
+      for (const el of document.querySelectorAll('[data-pref-pillar]')) {
+        const p = el.getAttribute('data-pref-pillar');
+        preferred_plugins_by_pillar[p] = el.value.split(',').map(x => x.trim()).filter(Boolean);
+      }
+      const pillar_sla_ms = {};
+      for (const el of document.querySelectorAll('[data-sla-pillar]')) {
+        const p = el.getAttribute('data-sla-pillar');
+        const v = Number(el.value);
+        if (Number.isFinite(v) && v > 0) pillar_sla_ms[p] = v;
+      }
+      const disabled_plugins = [...document.querySelectorAll('.cfg-plug')]
+        .filter(el => !el.checked)
+        .map(el => el.value);
+
+      payload = {
+        merge: true,
+        settings: {
+          routing: {
+            protocol: document.getElementById('cfg-proto').value,
+            forgetting_gamma: Number(document.getElementById('cfg-gamma').value),
+            circuit_breaker_failure_threshold: Number(document.getElementById('cfg-cb').value),
+            allow_offline_wal_queueing: document.getElementById('cfg-offline').checked,
+            preferred_plugins_by_pillar,
+            pillar_sla_ms,
+            disabled_plugins,
+          },
+          dag: {
+            max_dag_nodes: Number(document.getElementById('cfg-maxnodes').value),
+          },
+          memory: {
+            simhash_hamming_threshold: Number(document.getElementById('cfg-simhash').value),
+          },
+          security: {
+            dlp_enabled: document.getElementById('cfg-dlp').checked,
+          },
+        },
+      };
+    }
+
+    const r = await fetch('/settings', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) {
+      msg.textContent = 'Error: ' + (d.error || 'Failed to save');
+      return;
+    }
+    msg.textContent = 'Hot-reloaded v' + d.version + ' (' + d.settings.routing.protocol + ')';
+    await loadSettings();
+    await refresh();
+  } catch (err) {
+    msg.textContent = 'Invalid JSON or request error: ' + err.message;
+  }
+}
+
+async function resetSettings() {
+  const msg = document.getElementById('cfg-msg');
+  msg.textContent = 'Resetting...';
+  const r = await fetch('/settings/reset', { method: 'POST' });
+  const d = await r.json();
+  if (r.ok && d.ok) {
+    msg.textContent = 'Reset to defaults (v' + d.version + ')';
+    await loadSettings();
+    await refresh();
+  } else {
+    msg.textContent = 'Reset failed';
+  }
+}
+
 async function decide(id, ans) { await fetch('/approve/' + id + '/' + ans, { method: 'POST' }); refresh(); }
 async function logout() { await fetch('/logout', { method: 'POST' }); location.reload(); }
 
-loadConnectors();
+loadConnectors().then(() => loadSettings());
 refresh();
 setInterval(refresh, 2500);
 setInterval(loadConnectors, 10000);

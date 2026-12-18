@@ -2,8 +2,8 @@
 
 - **File:** `src/ui/dashboard.ts`
 - **CLI Command:** `pam up --ui-port 8080`
-- **Options:** `{ host?, port?, adminToken?, ingressToken?, publicBaseUrl? }`
-- **Authentication:** Operator endpoints require `PAM_ADMIN_TOKEN` (via `POST /login` `HttpOnly; SameSite=Strict` cookie `pam_admin`, or `Authorization: Bearer <PAM_ADMIN_TOKEN>` header). Public marketplace compliance and OAuth discovery endpoints are intentionally unauthenticated so `https://mesh.knowaiclub.com` serves them cleanly through standard reverse-proxy `location /` rules without Nginx changes.
+- **Options:** `{ host?, port?, adminToken?, ingressToken?, publicBaseUrl?, onSettingsChanged? }`
+- **Authentication:** Operator endpoints require `PAM_ADMIN_TOKEN` (via `POST /login` `HttpOnly; SameSite=Strict` cookie `pam_admin`, or `Authorization: Bearer <PAM_ADMIN_TOKEN>` header). Public marketplace compliance and OAuth discovery endpoints dynamically infer the deployment origin via `resolvePublicBaseUrl(req, publicBaseUrl)` (no hardcoded domains).
 
 ---
 
@@ -37,7 +37,10 @@
 | `/dispatch` | `POST` | Body `{ prompt, pillars?, namespace? }` $\rightarrow$ `{ ok, graph_id, planned_nodes, approval_ticket_id? }` | Submits a live `CompoundPrompt` to `ControlPlaneServer` (over gRPC `SubmitTaskGraph`) and returns planned node assignments or an Ed25519 approval ticket if DIFC-gated. |
 | `/conflicts/resolve` | `POST` | Body `{ winning_memory_id, losing_memory_id, note? }` $\rightarrow$ `{ ok, record }` | Calls `core.memory.resolveConflict(...)` to promote the winning `MemoryRecord` to `ACTIVE` and mark the losing record `SUPERSEDED`. |
 | `/approve/:ticketId/yes\|no` | `POST` | JSON `{ ok, ticketId, approved }` | Calls `core.resumeApprovalFromAdmin(ticketId, approved, note)` (with graceful fallback to `signStepUpTicket` + `resolveTicket`) so paused task graphs resume immediately. |
-| `/state` | `GET` | JSON `{ routes, memories, tickets }` | Returns live Bandit routing rankings, 3-tier Shared Memory records, and pending Ed25519 approval tickets (including `taint_lineage`). |
+| `/state` | `GET` | JSON `{ routes, memories, tickets, routing_protocol }` | Returns live routing rankings, active `routing_protocol`, 3-tier Shared Memory records, and pending Ed25519 approval tickets (including `taint_lineage`). |
+| `/settings` | `GET` | JSON `{ ok, version, updated_at_ms, updated_by, settings }` | Returns the full SQLite-persisted `MeshRuntimeSettings` snapshot. |
+| `/settings` | `PUT` | Body `{ settings, merge?, actor? }` $\rightarrow$ `{ ok, version, settings }` | Validates, persists to SQLite, and hot-reloads routing protocol, per-pillar priorities/SLAs, plugin toggles, memory/DIFC rules, and wake URLs without restarting. |
+| `/settings/reset` | `POST` | JSON `{ ok, version, settings }` | Resets all runtime settings to defaults and hot-reloads immediately. |
 | `/events` | `GET` | `text/event-stream` | Streams live `MeshAuditEvent` frames with `25s` `: keepalive` comments (`X-Accel-Buffering: no`). |
 
 ---
@@ -46,7 +49,8 @@
 
 1. **Live Task Graph Launcher** — Prompt textarea, multi-pillar checkboxes (`RESEARCH`, `CONTENT`, `MEMORY`, `TASKS`, `CODING`), namespace selector, and instant dispatch result banner.
 2. **6-Agent Connector Setup & Copy-Paste Tokens** — Live online/standby status per agent with 1-click **Copy URL**, **Copy Token**, and **Copy JSON** buttons.
-3. **Pending Ed25519 Step-Up Approvals** — Displays pending tickets with DIFC `taint_lineage` badges and 1-click **Approve (Ed25519)** / **Reject** buttons that immediately resume paused graphs.
-4. **3-Tier Shared Memory & Conflict Resolution** — Displays `CANONICAL` and `EPISODIC` records with 1-click **Keep This** / **Keep Existing** buttons on `CONFLICTED` pairs.
-5. **Capability Bandit Routes** — Real-time empirical utility scores per pillar across all 6 agents.
-6. **Live gRPC Event Stream** — Auto-scrolling SSE audit log with timestamps and category badges.
+3. **Runtime Settings & Routing Protocol** — Live dropdown to switch between `BANDIT_UTILITY`, `STRICT_PRIORITY`, `LOWEST_LATENCY`, `ROUND_ROBIN`, and `STICKY_AFFINITY`; per-pillar priority lists & SLAs; plugin enable/disable checkboxes; router/memory/DIFC toggles; raw JSON editor; and `[Save & Hot-Reload]` / `[Reset Defaults]` buttons.
+4. **Pending Ed25519 Step-Up Approvals** — Displays pending tickets with DIFC `taint_lineage` badges and 1-click **Approve (Ed25519)** / **Reject** buttons that immediately resume paused graphs.
+5. **3-Tier Shared Memory & Conflict Resolution** — Displays `CANONICAL` and `EPISODIC` records with 1-click **Keep This** / **Keep Existing** buttons on `CONFLICTED` pairs.
+6. **Capability Routes** — Real-time route rankings and active protocol badge per pillar across all connected agents.
+7. **Live gRPC Event Stream** — Auto-scrolling SSE audit log with timestamps and category badges.

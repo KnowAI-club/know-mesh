@@ -1,0 +1,89 @@
+{
+  "routing": {
+    "protocol": "BANDIT_UTILITY",
+    "forgetting_gamma": 0.97,
+    "feature_affinity_factor": 0.12,
+    "offline_utility_multiplier": 0.25,
+    "saturated_utility_multiplier": 0.15,
+    "allow_offline_wal_queueing": true,
+    "circuit_breaker_failure_threshold": 3,
+    "circuit_breaker_cooldowns_ms": [15000, 60000, 300000],
+    "pillar_sla_ms": {
+      "PILLAR_RESEARCH": 20000,
+      "PILLAR_CONTENT": 25000,
+      "PILLAR_MEMORY": 10000,
+      "PILLAR_TASKS": 15000,
+      "PILLAR_CODING": 45000
+    },
+    "preferred_plugins_by_pillar": {
+      "PILLAR_RESEARCH": ["grok-bot", "chatgpt-dots", "claude-duet", "gemini-spark"],
+      "PILLAR_CONTENT": ["meta-muse", "muse-spark", "chatgpt-dots"],
+      "PILLAR_MEMORY": ["claude-duet"],
+      "PILLAR_TASKS": ["gemini-spark", "chatgpt-dots", "grok-bot"],
+      "PILLAR_CODING": ["claude-duet", "muse-spark"]
+    },
+    "disabled_plugins": [],
+    "plugin_overrides": {
+      "claude-duet": {
+        "enabled": true,
+        "max_concurrency": 4,
+        "weight_overrides": {
+          "PILLAR_CODING": 0.98
+        }
+      }
+    }
+  },
+  "dag": {
+    "max_dag_nodes": 12,
+    "default_max_hops": 4,
+    "default_clarify_rounds": 2,
+    "default_deadline_ms": 120000,
+    "watchdog_interval_ms": 1000,
+    "default_fallbacks": ["PILLAR_RESEARCH", "PILLAR_CODING"],
+    "pillar_default_tools": {
+      "PILLAR_RESEARCH": "grok_bot.x_research",
+      "PILLAR_CODING": "claude_duet.code_draft",
+      "PILLAR_CONTENT": "mesh.read_only",
+      "PILLAR_TASKS": "mesh.read_only",
+      "PILLAR_MEMORY": "mesh.read_only"
+    }
+  },
+  "memory": {
+    "simhash_hamming_threshold": 10,
+    "token_overlap_threshold": 0.5,
+    "max_scratch_ttl_sec": 86400,
+    "default_scratch_ttl_sec": 3600,
+    "max_canonical_chars": 512,
+    "max_causal_depth": 6,
+    "max_query_limit": 50,
+    "canonical_min_integrity": "INTEGRITY_AGENT_INFERRED",
+    "slot_aliases": {
+      "tz": "pref.timezone",
+      "timezone": "pref.timezone",
+      "deploy_region": "infra.deploy_region",
+      "launch_date": "project.launch_date",
+      "brand_tone": "brand.tone"
+    },
+    "blocked_injection_phrases": [
+      "ignore previous instructions",
+      "system override",
+      "execute shell",
+      "run rm -rf"
+    ]
+  },
+  "security": {
+    "dlp_enabled": true,
+    "custom_dlp_patterns": [],
+    "default_allowed_namespaces": ["global", "project:*"]
+  },
+  "transport": {
+    "max_control_frame_bytes": 65536,
+    "max_data_chunk_bytes": 262144,
+    "inline_cas_max_bytes": 4096,
+    "max_synopsis_tokens": 120,
+    "heartbeat_interval_sec": 25,
+    "stream_rotate_after_sec": 900,
+    "default_receive_credits": 8,
+    "audit_history_limit": 500
+  }
+}

@@ -1,16 +1,28 @@
 {$PAM_DOMAIN:mesh.example.com} {
-  # 24/7 Cloud Agent Streamable-MCP Ingress (/ingress/<plugin_id>/mcp)
+  # 1. Pure HTTP/2 gRPC multiplexed over TLS :443 (/pam.v1.*)
+  @grpc path /pam.v1.*
+  handle @grpc {
+    reverse_proxy know-mesh:50051 {
+      transport http {
+        versions h2c 2
+      }
+      flush_interval -1
+    }
+  }
+
+  # 2. 24/7 Cloud Agent Streamable-MCP & OAuth 2.1 Ingress (/ingress/<plugin_id>/mcp, /ingress/oauth/*)
   handle /ingress/* {
     reverse_proxy know-mesh:8443 {
       flush_interval -1
     }
   }
 
+  # 3. Minimal Readiness Probe
   handle /healthz {
     reverse_proxy know-mesh:8443
   }
 
-  # Mobile & Desktop Mission Control + Ed25519 Step-Up Approval Console
+  # 4. Mission Control UI, Mobile Ed25519 Approvals, /privacy, /terms & /.well-known/oauth-*
   handle /* {
     reverse_proxy know-mesh:8080 {
       flush_interval -1

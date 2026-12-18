@@ -1,16 +1,30 @@
+# Standalone 24/7 Cloud VPS Compose (Includes Built-In Caddy Automatic Let's Encrypt TLS :443)
+# Quickstart:
+#   node --no-warnings ./bin/pam.ts init --domain mesh.yourdomain.com
+#   docker compose up -d
 services:
   know-mesh:
     build: .
     container_name: know-mesh-24x7
     restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      - PAM_SHARED_SECRET=${PAM_SHARED_SECRET:-change-me-in-production}
-      - PAM_INGRESS_TOKEN=${PAM_INGRESS_TOKEN:-change-me-ingress-token}
       - PAM_DATA_DIR=/var/lib/know-mesh
+      - PAM_TCP_ADDR=0.0.0.0:50051
+      - PAM_INGRESS_HOST=0.0.0.0
+      - PAM_INGRESS_PORT=8443
+      - PAM_UI_PORT=8080
     volumes:
       - know_mesh_data:/var/lib/know-mesh
     ports:
-      - "50051:50051" # Pure gRPC TCP spine (for remote worker pods / CLI)
+      - "${PAM_BIND_IP:-127.0.0.1}:50051:50051/tcp"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8443/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     networks:
       - mesh_net
 
@@ -19,12 +33,14 @@ services:
     container_name: know-mesh-tls
     restart: unless-stopped
     depends_on:
-      - know-mesh
+      know-mesh:
+        condition: service_healthy
     environment:
       - PAM_DOMAIN=${PAM_DOMAIN:-mesh.example.com}
     ports:
       - "80:80"
-      - "443:443" # Public CA-signed TLS 1.3 + HTTP/2 (passes Meta Sentinel & all cloud agents)
+      - "443:443"
+      - "443:443/udp"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
