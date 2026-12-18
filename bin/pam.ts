@@ -32,6 +32,7 @@ if (cmd === 'demo') {
   const uiPort = Number(getArg('--ui-port', process.env.PAM_UI_PORT || '8080'));
   const sharedSecret = process.env.PAM_SHARED_SECRET || 'know-mesh-dev-secret';
   const ingressToken = process.env.PAM_INGRESS_TOKEN || sharedSecret;
+  const adminToken = process.env.PAM_ADMIN_TOKEN || sharedSecret;
 
   const drivers = new Map<string, PamPluginDriver>();
   let ingress: CloudIngressServer | null = null;
@@ -72,7 +73,7 @@ if (cmd === 'demo') {
   });
   const boundIngress = await ingress.start();
 
-  const ui = new MissionControlDashboard(core, { host: ingressHost, port: uiPort });
+  const ui = new MissionControlDashboard(core, { host: ingressHost, port: uiPort, adminToken });
   const boundUi = await ui.start();
 
   console.log('Know-Mesh 24/7 Headless Control Plane RUNNING');

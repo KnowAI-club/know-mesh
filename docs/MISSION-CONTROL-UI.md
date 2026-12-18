@@ -2,14 +2,16 @@
 
 - **File:** `src/ui/dashboard.ts`
 - **CLI Command:** `pam up --ui-port 8080`
-- **24/7 Cloud Role:** Provides a responsive, zero-dependency browser console (accessible on a mobile phone over HTTPS via Caddy when your laptop is closed) to observe live gRPC routing events, inspect 3-Tier Shared Memory & quarantined conflicts, and grant cryptographic Ed25519 Step-Up Approvals with one tap.
+- **Authentication:** Requires `PAM_ADMIN_TOKEN` (via `POST /login` `HttpOnly; SameSite=Strict` cookie `pam_admin`, or `Authorization: Bearer <PAM_ADMIN_TOKEN>` header). Unauthenticated requests to `/state`, `/events`, and `/approve/*` return `401 Unauthorized`.
 
 ---
 
 ## Endpoints
-| Path | Method | Data Format | Description |
-| :--- | :--- | :--- | :--- |
-| `/` | `GET` | `text/html` | Single-page live Mission Control dashboard. |
-| `/events` | `GET` | `text/event-stream` (SSE) | Replays last 40 `MeshAuditEvent` entries and streams live gRPC spine audit events in real time. |
-| `/state` | `GET` | `application/json` | Snapshot of `BanditUtilityRouter` rankings across all 5 pillars, `SharedMemoryEngine` records, and unresolved `PendingApprovalTicket`s. |
-| `/approve/:ticketId/yes\|no` | `POST` | `application/json` | Signs the pending ticket with the Control Server's Ed25519 approval key and calls `DifcSecurityEngine.resolveTicket(...)` to unlock or reject the paused graph. |
+| Path | Method | Auth | Data Format | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `/` | `GET` | Public Login / Authed Console | `text/html` | Renders sign-in page if unauthenticated, or live Mission Control console if authenticated. |
+| `/login` | `POST` | JSON `{ "token" }` | `application/json` | Timing-safe verification against `PAM_ADMIN_TOKEN`; sets `HttpOnly; SameSite=Strict` session cookie. |
+| `/logout` | `POST` | None | `application/json` | Clears the `pam_admin` session cookie. |
+| `/events` | `GET` | Required (`401` if unauth) | `text/event-stream` | Streams live `MeshAuditEvent` frames with `25s` `: keepalive` comments (`X-Accel-Buffering: no`). |
+| `/state` | `GET` | Required (`401` if unauth) | `application/json` | Returns live Bandit routing rankings, 3-tier Shared Memory records, and pending Ed25519 approval tickets. |
+| `/approve/:ticketId/yes\|no` | `POST` | Required (`401` if unauth) | `application/json` | Cryptographically signs and resolves the pending Ed25519 Step-Up Approval ticket. |
