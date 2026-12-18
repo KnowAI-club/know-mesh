@@ -19,7 +19,7 @@
     "routes": "node --no-warnings ./bin/pam.ts routes",
     "watch": "node --no-warnings ./bin/pam.ts watch",
     "ui": "node --no-warnings ./bin/pam.ts ui",
-    "test": "node --no-warnings --test ./test/transport-fence.test.ts ./test/memory-conflict.test.ts ./test/security-difc.test.ts ./test/router-deadlock.test.ts ./test/e2e-24x7-cloud-ingress.test.ts"
+    "test": "node --no-warnings --test ./test/transport-fence.test.ts ./test/memory-conflict.test.ts ./test/security-difc.test.ts ./test/router-deadlock.test.ts ./test/e2e-24x7-cloud-ingress.test.ts ./test/production-completeness.test.ts"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.7",
