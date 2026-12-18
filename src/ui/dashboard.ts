@@ -2,10 +2,11 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import grpc from '@grpc/grpc-js';
-import type { ControlPlaneServer } from '@know-mesh/core';
-import { CapabilityPillar, MemoryTier, PillarMask, loadPamProto } from '@know-mesh/proto';
-import * as pluginsPkg from '@know-mesh/plugins';
-import { OFFICIAL_PLUGIN_CATALOG, loadPluginCatalog } from '@know-mesh/plugins';
+import type { ControlPlaneServer } from '@let-them-talk/core';
+import { CapabilityPillar, MemoryTier, PillarMask, loadPamProto, resolveDefaultBranding } from '@let-them-talk/proto';
+import type { MeshBrandingSettings } from '@let-them-talk/proto';
+import * as pluginsPkg from '@let-them-talk/plugins';
+import { OFFICIAL_PLUGIN_CATALOG, loadPluginCatalog } from '@let-them-talk/plugins';
 
 export interface MissionControlOptions {
   host?: string;
@@ -18,12 +19,22 @@ export interface MissionControlOptions {
 
 const MAX_JSON_BODY_BYTES = 1024 * 1024;
 
-function deriveScopedToken(masterToken: string, pluginId: string): string {
+function deriveScopedToken(masterToken: string, pluginId: string, tokenPrefix?: string): string {
   const fn = (pluginsPkg as any).derivePluginIngressToken;
   if (typeof fn === 'function') {
-    return fn(masterToken, pluginId);
+    return fn(masterToken, pluginId, tokenPrefix);
   }
-  return crypto.createHmac('sha256', masterToken).update(`know-mesh:ingress:${pluginId}`).digest('hex');
+  const pfx = (tokenPrefix || 'ltt').trim();
+  return crypto.createHmac('sha256', masterToken).update(`${pfx}:ingress:${pluginId}`).digest('hex');
+}
+
+function escapeHtml(value: string): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function fallbackWellKnownResponse(
@@ -121,7 +132,7 @@ export class MissionControlDashboard {
     this.host = opts.host ?? '127.0.0.1';
     this.port = opts.port ?? 8080;
     this.adminToken =
-      opts.adminToken || process.env.PAM_ADMIN_TOKEN || process.env.PAM_SHARED_SECRET || 'know-mesh-dev-secret';
+      opts.adminToken || process.env.PAM_ADMIN_TOKEN || process.env.PAM_SHARED_SECRET || process.env.PAM_DEFAULT_DEV_SECRET || 'ltt-dev-secret';
     this.ingressToken =
       opts.ingressToken || process.env.PAM_INGRESS_TOKEN || process.env.PAM_SHARED_SECRET || this.adminToken;
     this.publicBaseUrl = (opts.publicBaseUrl || '').trim().replace(/\/+$/, '');
@@ -335,13 +346,18 @@ export class MissionControlDashboard {
     return `${proto}://${host}`.replace(/\/+$/, '');
   }
 
+  private getBranding(): MeshBrandingSettings {
+    return this.core.settingsStore?.get()?.branding ?? resolveDefaultBranding();
+  }
+
   private buildConnectorsPayload(origin: string): Record<string, unknown> {
+    const b = this.getBranding();
     const catalog = typeof loadPluginCatalog === 'function' ? loadPluginCatalog() : OFFICIAL_PLUGIN_CATALOG;
     const pluginIds = Object.keys(catalog);
     const connectors = pluginIds.map((id) => {
       const profile = catalog[id];
       const mcpUrl = `${origin}/ingress/${id}/mcp`;
-      const scopedToken = deriveScopedToken(this.ingressToken, id);
+      const scopedToken = deriveScopedToken(this.ingressToken, id, b.token_prefix);
       return {
         plugin_id: id,
         display_name: profile.displayName,
@@ -349,12 +365,12 @@ export class MissionControlDashboard {
         online: this.core.activeStreams.has(id),
         mcp_url: mcpUrl,
         scoped_token: scopedToken,
-        oauth_client_id: `know-mesh-${id}`,
+        oauth_client_id: `${b.app_slug}-${id}`,
         pillars: profile.pillars.map((p) => String(p.pillar)),
         allowed_namespaces: profile.allowedNamespaces,
         config_json: {
           mcpServers: {
-            'know-mesh': {
+            [b.app_slug]: {
               transport: 'streamable_http',
               url: mcpUrl,
               headers: {
@@ -367,6 +383,8 @@ export class MissionControlDashboard {
     });
 
     return {
+      app_name: b.app_name,
+      app_slug: b.app_slug,
       public_base_url: origin,
       privacy_url: `${origin}/privacy`,
       terms_url: `${origin}/terms`,
@@ -385,17 +403,18 @@ export class MissionControlDashboard {
   private async route(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const url = (req.url || '/').split('?')[0];
     const origin = this.getOrigin(req);
+    const brand = this.getBranding();
 
     // 1. Unauthenticated Public Marketplace Compliance & OAuth Discovery Endpoints
     if (url === '/privacy' && (req.method === 'GET' || req.method === 'HEAD')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' });
-      res.end(req.method === 'HEAD' ? undefined : renderPrivacyHtml(origin));
+      res.end(req.method === 'HEAD' ? undefined : renderPrivacyHtml(origin, brand));
       return;
     }
 
     if (url === '/terms' && (req.method === 'GET' || req.method === 'HEAD')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' });
-      res.end(req.method === 'HEAD' ? undefined : renderTermsHtml(origin));
+      res.end(req.method === 'HEAD' ? undefined : renderTermsHtml(origin, brand));
       return;
     }
 
@@ -405,7 +424,7 @@ export class MissionControlDashboard {
         'cache-control': 'public, max-age=86400',
         'access-control-allow-origin': '*',
       });
-      res.end(req.method === 'HEAD' ? undefined : BRAND_LOGO_SVG);
+      res.end(req.method === 'HEAD' ? undefined : renderBrandLogoSvg(brand));
       return;
     }
 
@@ -427,7 +446,7 @@ export class MissionControlDashboard {
       const profile = catalog[pluginPageMatch[1]];
       if (profile) {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' });
-        res.end(req.method === 'HEAD' ? undefined : renderPluginLandingHtml(origin, profile));
+        res.end(req.method === 'HEAD' ? undefined : renderPluginLandingHtml(origin, profile, brand));
         return;
       }
     }
@@ -444,6 +463,9 @@ export class MissionControlDashboard {
           publicBaseUrl: origin,
           masterToken: this.ingressToken,
           pluginIds: Object.keys(OFFICIAL_PLUGIN_CATALOG),
+          appName: brand.app_name,
+          appSlug: brand.app_slug,
+          tokenPrefix: brand.token_prefix,
         });
         if (handled) return;
       }
@@ -488,7 +510,7 @@ export class MissionControlDashboard {
 
     if (url === '/' && !authed) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-      res.end(LOGIN_HTML);
+      res.end(renderLoginHtml(brand));
       return;
     }
 
@@ -646,11 +668,12 @@ export class MissionControlDashboard {
     }
 
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(DASHBOARD_HTML);
+    res.end(renderDashboardHtml(brand));
   }
 }
 
-const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Know-Mesh Logo">
+function renderBrandLogoSvg(brand: MeshBrandingSettings): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="${escapeHtml(brand.app_name)} Logo">
   <rect width="512" height="512" fill="#0B1020" />
   <rect x="28" y="28" width="456" height="456" rx="88" fill="#111827" stroke="#38BDF8" stroke-width="14" />
   <g stroke="#38BDF8" stroke-width="10" stroke-linecap="round" opacity="0.85">
@@ -672,6 +695,7 @@ const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="512" heig
   <circle cx="144" cy="321" r="24" fill="#F8FAFC" stroke="#38BDF8" stroke-width="8" />
   <circle cx="144" cy="191" r="24" fill="#F8FAFC" stroke="#38BDF8" stroke-width="8" />
 </svg>`;
+}
 
 let cachedBrandPng512: Buffer | null = null;
 
@@ -784,15 +808,17 @@ function getBrandLogoPng512(): Buffer {
   return cachedBrandPng512;
 }
 
-function renderPluginLandingHtml(publicBaseUrl: string, profile: any): string {
+function renderPluginLandingHtml(publicBaseUrl: string, profile: any, brand: MeshBrandingSettings): string {
   const mcpUrl = `${publicBaseUrl}/ingress/${profile.pluginId}/mcp`;
   const pillars = (profile.pillars || []).map((p: any) => String(p.pillar).replace(/^PILLAR_/, '')).join(', ');
+  const app = escapeHtml(brand.app_name);
+  const repo = escapeHtml(brand.repo_url);
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Know-Mesh Connector — ${profile.displayName}</title>
+<title>${app} Connector — ${escapeHtml(profile.displayName)}</title>
 <style>
   body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: #090e1a; color: #e2e8f0; margin: 0; padding: 32px 16px; line-height: 1.65; }
   .wrap { max-width: 780px; margin: 0 auto; background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 32px; }
@@ -808,37 +834,41 @@ function renderPluginLandingHtml(publicBaseUrl: string, profile: any): string {
 <body>
   <main class="wrap">
     <div class="head">
-      <img src="/logo.svg" alt="Know-Mesh Logo" />
+      <img src="/logo.svg" alt="${app} Logo" />
       <div>
-        <h1>Know-Mesh for ${profile.displayName}</h1>
-        <div style="color:#94a3b8;font-size:13px">${profile.vendor} &bull; Pillars: ${pillars || 'MULTI-PILLAR'} &bull; Streamable HTTP MCP (2025-03-26)</div>
+        <h1>${app} for ${escapeHtml(profile.displayName)}</h1>
+        <div style="color:#94a3b8;font-size:13px">${escapeHtml(profile.vendor)} &bull; Pillars: ${escapeHtml(pillars || 'MULTI-PILLAR')} &bull; Streamable HTTP MCP (2025-03-26)</div>
       </div>
     </div>
-    <p>Bidirectional 24/7 connector bridging <strong>${profile.displayName}</strong> into your self-hosted Know-Mesh pure-gRPC Personal Agent Mesh with OAuth 2.1 PKCE, built-in 3-Tier Shared Memory, DIFC Zero-Trust taint tracking, and live UI-configurable routing protocols.</p>
+    <p>Bidirectional 24/7 connector bridging <strong>${escapeHtml(profile.displayName)}</strong> into your self-hosted ${app} pure-gRPC Personal Agent Mesh with OAuth 2.1 PKCE, built-in 3-Tier Shared Memory, DIFC Zero-Trust taint tracking, and live UI-configurable routing protocols.</p>
     <h2>Endpoints</h2>
     <ul>
-      <li><strong>Streamable MCP URL:</strong> <code>${mcpUrl}</code></li>
-      <li><strong>OAuth Protected Resource (RFC 9728):</strong> <a href="${publicBaseUrl}/.well-known/oauth-protected-resource">${publicBaseUrl}/.well-known/oauth-protected-resource</a></li>
-      <li><strong>OAuth Authorization Server (RFC 8414):</strong> <a href="${publicBaseUrl}/.well-known/oauth-authorization-server">${publicBaseUrl}/.well-known/oauth-authorization-server</a></li>
-      <li><strong>Brand Icons:</strong> <a href="${publicBaseUrl}/logo.png">512x512 PNG</a> &bull; <a href="${publicBaseUrl}/logo.svg">SVG</a></li>
+      <li><strong>Streamable MCP URL:</strong> <code>${escapeHtml(mcpUrl)}</code></li>
+      <li><strong>OAuth Protected Resource (RFC 9728):</strong> <a href="${escapeHtml(publicBaseUrl)}/.well-known/oauth-protected-resource">${escapeHtml(publicBaseUrl)}/.well-known/oauth-protected-resource</a></li>
+      <li><strong>OAuth Authorization Server (RFC 8414):</strong> <a href="${escapeHtml(publicBaseUrl)}/.well-known/oauth-authorization-server">${escapeHtml(publicBaseUrl)}/.well-known/oauth-authorization-server</a></li>
+      <li><strong>Brand Icons:</strong> <a href="${escapeHtml(publicBaseUrl)}/logo.png">512x512 PNG</a> &bull; <a href="${escapeHtml(publicBaseUrl)}/logo.svg">SVG</a></li>
     </ul>
     <h2>Compliance &amp; Open Source</h2>
     <ul>
-      <li><a href="${publicBaseUrl}/privacy">Privacy Policy</a> &bull; <a href="${publicBaseUrl}/terms">Terms of Service</a></li>
-      <li>MIT Open-Source Repository: <a href="https://github.com/KnowAI-club/know-mesh">github.com/KnowAI-club/know-mesh</a></li>
+      <li><a href="${escapeHtml(publicBaseUrl)}/privacy">Privacy Policy</a> &bull; <a href="${escapeHtml(publicBaseUrl)}/terms">Terms of Service</a></li>
+      <li>MIT Open-Source Repository: <a href="${repo}">${repo}</a></li>
     </ul>
   </main>
 </body>
 </html>`;
 }
 
-function renderPrivacyHtml(publicBaseUrl: string): string {
+function renderPrivacyHtml(publicBaseUrl: string, brand: MeshBrandingSettings): string {
+  const app = escapeHtml(brand.app_name);
+  const org = escapeHtml(brand.org_name);
+  const cli = escapeHtml(brand.cli_name);
+  const repo = escapeHtml(brand.repo_url);
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Privacy Policy — Know-Mesh Personal Agent Connectors</title>
+<title>Privacy Policy — ${app} Personal Agent Connectors</title>
 <style>
   body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: #090e1a; color: #e2e8f0; margin: 0; padding: 32px 16px; line-height: 1.65; }
   .wrap { max-width: 780px; margin: 0 auto; background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 32px; }
@@ -852,41 +882,44 @@ function renderPrivacyHtml(publicBaseUrl: string): string {
 </head>
 <body>
   <main class="wrap">
-    <h1>Know-Mesh Connector Privacy Policy</h1>
-    <div class="meta">Applies to all official Know-Mesh MCP Connectors (Claude Duet, ChatGPT Dots, Gemini Spark, Grok Bot, Meta Muse, Muse Spark) hosted at <code>${publicBaseUrl}</code>.</div>
+    <h1>${app} Connector Privacy Policy</h1>
+    <div class="meta">Applies to all official ${app} MCP Connectors (Claude Duet, ChatGPT Dots, Gemini Spark, Grok Bot, Meta Muse, Muse Spark) hosted at <code>${escapeHtml(publicBaseUrl)}</code>.</div>
 
     <h2>1. 100% Self-Hosted User Ownership</h2>
-    <p>Know-Mesh is an open-source, self-hosted personal agent control plane. All task graphs, conversation artifacts, and shared memory records reside exclusively on the operator's own server or private VM. KnowAI-club does not operate a centralized SaaS database and never receives, stores, or sells your prompts, memories, or files.</p>
+    <p>${app} is an open-source, self-hosted personal agent control plane. All task graphs, conversation artifacts, and shared memory records reside exclusively on the operator's own server or private VM. ${org} does not operate a centralized SaaS database and never receives, stores, or sells your prompts, memories, or files.</p>
 
     <h2>2. Zero Third-Party Telemetry</h2>
-    <p>Know-Mesh connectors emit zero analytics, advertising beacons, or third-party telemetry. Traffic flows strictly between your authorized AI client (e.g., Claude, ChatGPT, Gemini, Grok, Meta Muse, Muse Spark) and your own Know-Mesh endpoint over TLS 1.3.</p>
+    <p>${app} connectors emit zero analytics, advertising beacons, or third-party telemetry. Traffic flows strictly between your authorized AI client (e.g., Claude, ChatGPT, Gemini, Grok, Meta Muse, Muse Spark) and your own ${app} endpoint over TLS 1.3.</p>
 
     <h2>3. Automatic DLP Secret Redaction</h2>
-    <p>Before task instructions or memory entries are dispatched or persisted, the Know-Mesh Control Server runs an in-process Data Loss Prevention (DLP) scrubber that automatically detects and redacts API keys, Bearer tokens, private keys, and high-entropy credentials.</p>
+    <p>Before task instructions or memory entries are dispatched or persisted, the ${app} Control Server runs an in-process Data Loss Prevention (DLP) scrubber that automatically detects and redacts API keys, Bearer tokens, private keys, and high-entropy credentials.</p>
 
     <h2>4. DIFC Zero-Trust Taint Isolation</h2>
     <p>Every memory read and cross-agent artifact is labeled under a Decentralized Information Flow Control (DIFC) lattice combining Biba Integrity levels and Bell-LaPadula Confidentiality masks. Untrusted external inputs (such as live web/social feeds) cannot trigger privileged writes or exfiltrate private workspace data without an explicit Ed25519 human step-up signature.</p>
 
     <h2>5. Local SQLite &amp; CAS Storage, Retention, and Deletion</h2>
-    <p>Shared memory is stored locally in SQLite (WAL + FTS5) and large artifacts in a local SHA-256 Content-Addressed Store (CAS) directory controlled by the operator. Operators may back up (<code>pam backup</code>), inspect, or permanently delete all stored records at any time by removing the local data directory.</p>
+    <p>Shared memory is stored locally in SQLite (WAL + FTS5) and large artifacts in a local SHA-256 Content-Addressed Store (CAS) directory controlled by the operator. Operators may back up (<code>${cli} backup</code>), inspect, or permanently delete all stored records at any time by removing the local data directory.</p>
 
     <h2>6. Scoped Per-Agent Authentication</h2>
     <p>Each connected AI platform receives an isolated HMAC-derived scoped Bearer token or OAuth 2.1 PKCE credential bound to its specific <code>/ingress/&lt;plugin_id&gt;/mcp</code> endpoint, preventing cross-connector credential reuse.</p>
 
     <h2>7. Contact &amp; Source Code</h2>
-    <p>Source code is publicly auditable under the MIT License at <a href="https://github.com/KnowAI-club/know-mesh">github.com/KnowAI-club/know-mesh</a>. See also our <a href="/terms">Terms of Service</a>.</p>
+    <p>Source code is publicly auditable under the MIT License at <a href="${repo}">${repo}</a>. See also our <a href="/terms">Terms of Service</a>.</p>
   </main>
 </body>
 </html>`;
 }
 
-function renderTermsHtml(publicBaseUrl: string): string {
+function renderTermsHtml(publicBaseUrl: string, brand: MeshBrandingSettings): string {
+  const app = escapeHtml(brand.app_name);
+  const org = escapeHtml(brand.org_name);
+  const cli = escapeHtml(brand.cli_name);
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Terms of Service — Know-Mesh Personal Agent Connectors</title>
+<title>Terms of Service — ${app} Personal Agent Connectors</title>
 <style>
   body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: #090e1a; color: #e2e8f0; margin: 0; padding: 32px 16px; line-height: 1.65; }
   .wrap { max-width: 780px; margin: 0 auto; background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 32px; }
@@ -900,34 +933,36 @@ function renderTermsHtml(publicBaseUrl: string): string {
 </head>
 <body>
   <main class="wrap">
-    <h1>Know-Mesh Connector Terms of Service</h1>
-    <div class="meta">Applies to the Know-Mesh self-hosted control plane and official MCP connectors served at <code>${publicBaseUrl}</code>.</div>
+    <h1>${app} Connector Terms of Service</h1>
+    <div class="meta">Applies to the ${app} self-hosted control plane and official MCP connectors served at <code>${escapeHtml(publicBaseUrl)}</code>.</div>
 
     <h2>1. MIT Open-Source License</h2>
-    <p>Know-Mesh and its official connector bundles are distributed under the MIT License. The software is provided "as is", without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, or non-infringement.</p>
+    <p>${app} and its official connector bundles are distributed under the MIT License. The software is provided "as is", without warranty of any kind, express or implied, including merchantability, fitness for a particular purpose, or non-infringement.</p>
 
     <h2>2. Human-in-the-Loop Operator Responsibility</h2>
-    <p>Know-Mesh coordinates autonomous AI agents across research, content, memory, tasks, and coding pillars. Privileged operations and cross-trust-boundary actions require explicit human review via Ed25519 Step-Up Approvals in Mission Control or the CLI (<code>pam approve</code>). You are solely responsible for reviewing, approving, and auditing actions executed by your connected agents.</p>
+    <p>${app} coordinates autonomous AI agents across research, content, memory, tasks, and coding pillars. Privileged operations and cross-trust-boundary actions require explicit human review via Ed25519 Step-Up Approvals in Mission Control or the CLI (<code>${cli} approve</code>). You are solely responsible for reviewing, approving, and auditing actions executed by your connected agents.</p>
 
     <h2>3. Self-Hosted Security &amp; Credentials</h2>
-    <p>As the operator of your Know-Mesh instance, you are responsible for securing your server, TLS certificates, <code>PAM_ADMIN_TOKEN</code>, <code>PAM_INGRESS_TOKEN</code>, and scoped agent tokens, and for rotating credentials if compromised.</p>
+    <p>As the operator of your ${app} instance, you are responsible for securing your server, TLS certificates, <code>PAM_ADMIN_TOKEN</code>, <code>PAM_INGRESS_TOKEN</code>, and scoped agent tokens, and for rotating credentials if compromised.</p>
 
     <h2>4. Third-Party AI Platform Compliance</h2>
-    <p>When connecting Know-Mesh to third-party platforms (Anthropic Claude, OpenAI ChatGPT, Google Gemini, xAI Grok, Meta Muse, and Muse Spark), you agree to abide by each platform's respective terms of service, rate limits, and acceptable use policies.</p>
+    <p>When connecting ${app} to third-party platforms (Anthropic Claude, OpenAI ChatGPT, Google Gemini, xAI Grok, Meta Muse, and Muse Spark), you agree to abide by each platform's respective terms of service, rate limits, and acceptable use policies.</p>
 
     <h2>5. Limitation of Liability</h2>
-    <p>In no event shall the Know-Mesh authors or KnowAI-club contributors be liable for any claim, damages, or other liability arising from the use of this self-hosted software or actions taken by connected AI agents. See also our <a href="/privacy">Privacy Policy</a>.</p>
+    <p>In no event shall the ${app} authors or ${org} contributors be liable for any claim, damages, or other liability arising from the use of this self-hosted software or actions taken by connected AI agents. See also our <a href="/privacy">Privacy Policy</a>.</p>
   </main>
 </body>
 </html>`;
 }
 
-const LOGIN_HTML = `<!doctype html>
+function renderLoginHtml(brand: MeshBrandingSettings): string {
+  const app = escapeHtml(brand.app_name);
+  return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Know-Mesh Mission Control — Sign In</title>
+<title>${app} Mission Control — Sign In</title>
 <style>
   body { font-family: ui-sans-serif, system-ui, sans-serif; background: #090e1a; color: #e2e8f0; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 16px; }
   .box { width: 100%; max-width: 400px; background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 28px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
@@ -943,8 +978,8 @@ const LOGIN_HTML = `<!doctype html>
 </head>
 <body>
   <div class="box">
-    <h1>Know-Mesh Mission Control</h1>
-    <p>Enter your <code>PAM_ADMIN_TOKEN</code> to dispatch task graphs, manage 6-agent connector tokens, resolve memory conflicts, and sign Ed25519 step-up approvals.</p>
+    <h1>${app} Mission Control</h1>
+    <p>${escapeHtml(brand.tagline)} Enter your <code>PAM_ADMIN_TOKEN</code> to dispatch task graphs, manage connector tokens, configure routing protocols &amp; branding, and sign Ed25519 step-up approvals.</p>
     <input id="tok" type="password" placeholder="Admin token" autofocus />
     <button onclick="login()">Sign In</button>
     <div id="err"></div>
@@ -965,13 +1000,17 @@ document.getElementById('tok').addEventListener('keydown', (e) => { if (e.key ==
 </script>
 </body>
 </html>`;
+}
 
-const DASHBOARD_HTML = `<!doctype html>
+function renderDashboardHtml(brand: MeshBrandingSettings): string {
+  const app = escapeHtml(brand.app_name);
+  const tag = escapeHtml(brand.tagline);
+  return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Know-Mesh 24/7 Mission Control</title>
+<title>${app} — 24/7 Mission Control</title>
 <style>
   :root { --bg: #090e1a; --card: #111827; --border: #1f2937; --accent: #38bdf8; --ok: #10b981; --warn: #f59e0b; --err: #ef4444; --muted: #94a3b8; }
   * { box-sizing: border-box; }
@@ -1023,8 +1062,8 @@ const DASHBOARD_HTML = `<!doctype html>
 <body>
   <div class="top">
     <div>
-      <h1>Know-Mesh — 24/7 Pure-gRPC Personal Agent Mission Control</h1>
-      <div class="sub">Live DAG Launcher • 6-Agent Scoped MCP Connectors • Bandit Routing • 3-Tier Shared Memory • Ed25519 Step-Up Approvals</div>
+      <h1 id="brand-title">${app} — 24/7 Pure-gRPC Personal Agent Mission Control</h1>
+      <div id="brand-sub" class="sub">${tag} &bull; Live DAG Launcher • Scoped MCP Connectors • 5 Routing Protocols • 3-Tier Shared Memory • Ed25519 Approvals</div>
     </div>
     <div class="top-actions">
       <a href="/privacy" target="_blank">Privacy</a>
@@ -1060,7 +1099,29 @@ const DASHBOARD_HTML = `<!doctype html>
     </div>
 
     <div class="card wide">
-      <h2>Runtime Settings &amp; Routing Protocol <span id="cfg-ver" class="badge">Loading...</span></h2>
+      <h2>Runtime Settings, Branding &amp; Routing Protocol <span id="cfg-ver" class="badge">Loading...</span></h2>
+      <div class="settings-grid">
+        <div class="field">
+          <label for="cfg-appname">App Name (Zero-Hardcoded Brand)</label>
+          <input id="cfg-appname" type="text" placeholder="Let Them Talk" />
+        </div>
+        <div class="field">
+          <label for="cfg-appslug">App Slug (MCP &amp; OAuth Client Prefix)</label>
+          <input id="cfg-appslug" type="text" placeholder="let-them-talk" />
+        </div>
+        <div class="field">
+          <label for="cfg-tagline">Tagline</label>
+          <input id="cfg-tagline" type="text" placeholder="Your AI agents already work 24/7. Let them talk." />
+        </div>
+        <div class="field">
+          <label for="cfg-orgname">Organization Name</label>
+          <input id="cfg-orgname" type="text" placeholder="KnowAI Club" />
+        </div>
+        <div class="field">
+          <label for="cfg-repourl">Repository URL</label>
+          <input id="cfg-repourl" type="text" placeholder="https://github.com/KnowAI-club/let-them-talk" />
+        </div>
+      </div>
       <div class="settings-grid">
         <div class="field">
           <label for="cfg-proto">Routing Protocol (Hot-Swappable)</label>
@@ -1299,6 +1360,15 @@ async function loadSettings() {
   if (!data.ok || !data.settings) return;
   loadedSettings = data.settings;
   const s = data.settings;
+  if (s.branding) {
+    document.getElementById('cfg-appname').value = s.branding.app_name || '';
+    document.getElementById('cfg-appslug').value = s.branding.app_slug || '';
+    document.getElementById('cfg-tagline').value = s.branding.tagline || '';
+    document.getElementById('cfg-orgname').value = s.branding.org_name || '';
+    document.getElementById('cfg-repourl').value = s.branding.repo_url || '';
+    document.getElementById('brand-title').textContent = (s.branding.app_name || 'Let Them Talk') + ' — 24/7 Pure-gRPC Personal Agent Mission Control';
+    document.title = (s.branding.app_name || 'Let Them Talk') + ' — 24/7 Mission Control';
+  }
   document.getElementById('cfg-ver').textContent = 'v' + data.version + ' • ' + s.routing.protocol;
   document.getElementById('cfg-proto').value = s.routing.protocol;
   document.getElementById('cfg-gamma').value = s.routing.forgetting_gamma;
@@ -1355,6 +1425,13 @@ async function saveSettings(useRaw) {
       payload = {
         merge: true,
         settings: {
+          branding: {
+            app_name: document.getElementById('cfg-appname').value.trim(),
+            app_slug: document.getElementById('cfg-appslug').value.trim(),
+            tagline: document.getElementById('cfg-tagline').value.trim(),
+            org_name: document.getElementById('cfg-orgname').value.trim(),
+            repo_url: document.getElementById('cfg-repourl').value.trim(),
+          },
           routing: {
             protocol: document.getElementById('cfg-proto').value,
             forgetting_gamma: Number(document.getElementById('cfg-gamma').value),
@@ -1419,3 +1496,4 @@ setInterval(loadConnectors, 10000);
 </script>
 </body>
 </html>`;
+}

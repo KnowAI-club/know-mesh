@@ -1,6 +1,6 @@
 # Standalone 24/7 Cloud VPS Compose (Includes Built-In Caddy Automatic Let's Encrypt TLS :443)
 # Quickstart:
-#   node --no-warnings ./bin/pam.ts init --domain mesh.yourdomain.com
+#   node --no-warnings ./bin/ltt.ts init --domain mesh.yourdomain.com
 #   docker compose up -d
 services:
   know-mesh:

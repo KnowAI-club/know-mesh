@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { ControlPlaneServer } from '@know-mesh/core';
-import { createOfficialPluginDriver } from '@know-mesh/plugins';
+import { ControlPlaneServer } from '@let-them-talk/core';
+import { createOfficialPluginDriver } from '@let-them-talk/plugins';
 
 function wait(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));

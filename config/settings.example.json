@@ -1,4 +1,15 @@
 {
+  "branding": {
+    "app_name": "Let Them Talk",
+    "app_slug": "let-them-talk",
+    "cli_name": "ltt",
+    "tagline": "Your AI agents already work 24/7. Let them talk.",
+    "org_name": "KnowAI Club",
+    "org_url": "https://knowaiclub.com",
+    "support_email": "plugins@knowaiclub.com",
+    "repo_url": "https://github.com/KnowAI-club/let-them-talk",
+    "token_prefix": "ltt"
+  },
   "routing": {
     "protocol": "BANDIT_UTILITY",
     "forgetting_gamma": 0.97,

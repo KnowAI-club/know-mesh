@@ -3,20 +3,20 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ControlPlaneServer } from '@know-mesh/core';
+import { ControlPlaneServer } from '@let-them-talk/core';
 import {
   CapabilityPillar,
   IntegrityLevel,
   MemoryTier,
   OutcomeCode,
-} from '@know-mesh/proto';
+} from '@let-them-talk/proto';
 import {
   CloudIngressServer,
   PluginProcessSupervisor,
   createOfficialPluginDriver,
   derivePluginIngressToken,
-} from '@know-mesh/plugins';
-import type { PamPluginDriver } from '@know-mesh/plugins';
+} from '@let-them-talk/plugins';
+import type { PamPluginDriver } from '@let-them-talk/plugins';
 import { MissionControlDashboard } from '../src/ui/dashboard.ts';
 
 function wait(ms: number): Promise<void> {
@@ -51,7 +51,7 @@ test('Production Completeness: MCP 2025-03-26, OAuth 2.1 PKCE + Refresh, Scoped 
 
   // Grok completes research quickly
   grok.onTask(async (ctx) => {
-    const ref = await ctx.putArtifact('Live X pulse: Know-Mesh v2.1 launched', 'text/plain', 'Grok X pulse');
+    const ref = await ctx.putArtifact('Live X pulse: Let Them Talk v2.1 launched', 'text/plain', 'Grok X pulse');
     return { outcome: OutcomeCode.SUCCEEDED, output: ref };
   });
 
@@ -253,7 +253,7 @@ test('Production Completeness: MCP 2025-03-26, OAuth 2.1 PKCE + Refresh, Scoped 
     });
     assert.equal(syncTaskRes.status, 200);
     const syncJson: any = await syncTaskRes.json();
-    assert.ok(syncJson.result.content[0].text.includes('Know-Mesh v2.1 launched'));
+    assert.ok(syncJson.result.content[0].text.includes('Let Them Talk v2.1 launched'));
 
     // 6. Dynamic TaskYield.subgraph fork-join + AwaitTaskGraph
     const subResp = await grok.submitTaskGraph({
@@ -266,7 +266,7 @@ test('Production Completeness: MCP 2025-03-26, OAuth 2.1 PKCE + Refresh, Scoped 
     });
     const awaitedFork = await grok.awaitTaskGraph(subResp.graph_id, 5000);
     assert.equal(awaitedFork.completed, true);
-    assert.ok(subgraphResumedText.includes('Know-Mesh v2.1 launched'));
+    assert.ok(subgraphResumedText.includes('Let Them Talk v2.1 launched'));
 
     // 7. Deadline Watchdog cancels hung meta-muse and automatically fails over to muse-spark!
     const dlResp = await grok.submitTaskGraph({
@@ -286,12 +286,12 @@ test('Production Completeness: MCP 2025-03-26, OAuth 2.1 PKCE + Refresh, Scoped 
     const c1 = await duet.putMemory({
       tier: MemoryTier.CANONICAL,
       canonical: { namespace: 'global', entity_id: 'release:v21', attribute_slot: 'launch_day' },
-      valueText: 'Launch Know-Mesh v2.1 publicly on Friday morning',
+      valueText: 'Launch Let Them Talk v2.1 publicly on Friday morning',
     });
     const c2 = await muse.putMemory({
       tier: MemoryTier.CANONICAL,
       canonical: { namespace: 'global', entity_id: 'release:v21', attribute_slot: 'schedule_day' },
-      valueText: 'Launch Know-Mesh v2.1 publicly on Tuesday morning',
+      valueText: 'Launch Let Them Talk v2.1 publicly on Tuesday morning',
     });
     assert.equal(c2.record.status, 'CONFLICTED');
     const resolved = await duet.resolveMemoryConflict(c2.record.memory_id, c1.record.memory_id, 'Tuesday confirmed');

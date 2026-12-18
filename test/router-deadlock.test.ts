@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ControlPlaneServer } from '@know-mesh/core';
-import { CapabilityPillar, OutcomeCode, PillarMask } from '@know-mesh/proto';
-import { createOfficialPluginDriver } from '@know-mesh/plugins';
+import { ControlPlaneServer } from '@let-them-talk/core';
+import { CapabilityPillar, OutcomeCode, PillarMask } from '@let-them-talk/proto';
+import { createOfficialPluginDriver } from '@let-them-talk/plugins';
 
 function wait(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));

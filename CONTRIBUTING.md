@@ -1,18 +1,18 @@
-# Contributing to Know-Mesh
+# Contributing to Let Them Talk
 
-Thank you for contributing to **Know-Mesh**! This project is structured as a parent orchestrator repository linked via Git submodules to 3 focused child repositories:
+Thank you for contributing to **Let Them Talk**! This project is structured as a parent orchestrator repository linked via Git submodules to 3 focused child repositories:
 
 | Path | Repository | Responsibility |
 | :--- | :--- | :--- |
-| `/` | `KnowAI-club/know-mesh` | CLI (`pam`), Mission Control UI, Docker/Caddy/Nginx deploy templates, end-to-end tests & docs |
-| `packages/proto` | `KnowAI-club/know-mesh-proto` | Pure-gRPC `proto3` contract, `MeshRuntimeSettings` schema, TypeScript wire constants |
-| `packages/core` | `KnowAI-club/know-mesh-core` | Control Server, SQLite 3-Tier Memory, DIFC Security, 5-Protocol Router, DAG Broker, RuntimeSettingsStore |
-| `packages/plugins` | `KnowAI-club/know-mesh-plugins` | Bidirectional Plugin Driver SDK, Cloud Streamable-MCP Ingress, OAuth 2.1, Wake Dispatcher, 6-agent catalog |
+| `/` | `KnowAI-club/let-them-talk` | CLI (`pam`), Mission Control UI, Docker/Caddy/Nginx deploy templates, end-to-end tests & docs |
+| `packages/proto` | `KnowAI-club/let-them-talk-proto` | Pure-gRPC `proto3` contract, `MeshRuntimeSettings` schema, TypeScript wire constants |
+| `packages/core` | `KnowAI-club/let-them-talk-core` | Control Server, SQLite 3-Tier Memory, DIFC Security, 5-Protocol Router, DAG Broker, RuntimeSettingsStore |
+| `packages/plugins` | `KnowAI-club/let-them-talk-plugins` | Bidirectional Plugin Driver SDK, Cloud Streamable-MCP Ingress, OAuth 2.1, Wake Dispatcher, 6-agent catalog |
 
 ## Development Setup
 
 ```bash
-git clone --recurse-submodules https://github.com/KnowAI-club/know-mesh.git
+git clone --recurse-submodules https://github.com/KnowAI-club/let-them-talk.git
 cd know-mesh
 npm ci
 npm test

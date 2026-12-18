@@ -1,4 +1,4 @@
-# Reference Upstream Nginx Configuration for Self-Hosting Know-Mesh
+# Reference Upstream Nginx Configuration for Self-Hosting Let Them Talk
 # Replace <YOUR_DOMAIN> and <KNOW_MESH_HOST_IP> (e.g. 127.0.0.1 or your VM LAN IP).
 # Requires Nginx 1.25+ (`http2 on;`) or Nginx 1.18-1.24 (`listen 443 ssl http2;`).
 # Issue a public CA certificate (Let's Encrypt) — self-signed certs are rejected by Meta Sentinel & OpenAI.

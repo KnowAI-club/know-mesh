@@ -1,6 +1,6 @@
-# Component: Unified CLI & 6-Agent Live Demo (`bin/pam.ts`, `src/demo/run-demo.ts`)
+# Component: Unified CLI & 6-Agent Live Demo (`bin/ltt.ts`, `src/demo/run-demo.ts`)
 
-- **Files:** `bin/pam.ts`, `src/demo/run-demo.ts`
+- **Files:** `bin/ltt.ts`, `src/demo/run-demo.ts`
 - **Npm Scripts:** `npm run up`, `npm run demo`, `npm run routes`, `npm run watch`
 
 ---
@@ -31,20 +31,20 @@
 
 ```bash
 # 1. Initialize secrets for your own domain
-node --no-warnings bin/pam.ts init --domain mesh.yourdomain.com
+node --no-warnings bin/ltt.ts init --domain mesh.yourdomain.com
 
 # 2. Switch routing protocol live without restarting
-node --no-warnings bin/pam.ts config set '{"routing":{"protocol":"STRICT_PRIORITY"}}'
+node --no-warnings bin/ltt.ts config set '{"routing":{"protocol":"STRICT_PRIORITY"}}'
 
 # 3. Verify a live self-hosted deployment end-to-end
-node --no-warnings bin/pam.ts doctor --url https://mesh.yourdomain.com --token "$PAM_INGRESS_TOKEN"
+node --no-warnings bin/ltt.ts doctor --url https://mesh.yourdomain.com --token "$PAM_INGRESS_TOKEN"
 
 # 4. Print scoped per-agent tokens & OAuth metadata URLs
-node --no-warnings bin/pam.ts tokens --domain mesh.yourdomain.com
+node --no-warnings bin/ltt.ts tokens --domain mesh.yourdomain.com
 
 # 5. Build validated marketplace submission bundles (.zip + MANIFEST.json)
-node --no-warnings bin/pam.ts package-plugins --out ./dist/marketplace --domain mesh.yourdomain.com
+node --no-warnings bin/ltt.ts package-plugins --out ./dist/marketplace --domain mesh.yourdomain.com
 
 # 6. Hot online SQLite WAL backup while server is live
-node --no-warnings bin/pam.ts backup --db ./data/control.db --out ./data/control-$(date +%F).db
+node --no-warnings bin/ltt.ts backup --db ./data/control.db --out ./data/control-$(date +%F).db
 ```

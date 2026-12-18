@@ -11,8 +11,8 @@
 
 | Path | Method | Data Format | Description |
 | :--- | :--- | :--- | :--- |
-| `/privacy` | `GET` | `text/html` | Know-Mesh Connector Privacy Policy (self-hosted 24/7 user ownership, zero third-party telemetry, DLP secret redaction, DIFC taint isolation, local SQLite/CAS storage, scoped per-agent tokens). |
-| `/terms` | `GET` | `text/html` | Know-Mesh Connector Terms of Service (MIT license, human-in-the-loop Ed25519 approval responsibility, operator security, third-party platform compliance). |
+| `/privacy` | `GET` | `text/html` | Let Them Talk Connector Privacy Policy (self-hosted 24/7 user ownership, zero third-party telemetry, DLP secret redaction, DIFC taint isolation, local SQLite/CAS storage, scoped per-agent tokens). |
+| `/terms` | `GET` | `text/html` | Let Them Talk Connector Terms of Service (MIT license, human-in-the-loop Ed25519 approval responsibility, operator security, third-party platform compliance). |
 | `/.well-known/oauth-protected-resource` | `GET` | `application/json` | RFC 9728 OAuth Protected Resource Metadata delegated to `handleWellKnownAndOAuth()`. |
 | `/.well-known/oauth-authorization-server` | `GET` | `application/json` | RFC 8414 OAuth 2.1 Authorization Server Metadata (PKCE S256 + DCR) delegated to `handleWellKnownAndOAuth()`. |
 | `/.well-known/openid-configuration` | `GET` | `application/json` | OpenID Discovery mirror for clients expecting OIDC metadata. |

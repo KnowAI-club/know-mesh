@@ -1,6 +1,6 @@
 # Runtime Settings & Hot-Swappable Routing Protocols
 
-Know-Mesh enforces a **zero-hardcoding** architecture across the controller and all child repositories (`@know-mesh/proto`, `@know-mesh/core`, `@know-mesh/plugins`). Every routing policy, SLA, memory threshold, DIFC security rule, plugin toggle, and transport timer can be updated **live without restarting** via:
+Let Them Talk enforces a **zero-hardcoding** architecture across the controller and all child repositories (`@let-them-talk/proto`, `@let-them-talk/core`, `@let-them-talk/plugins`). Every routing policy, SLA, memory threshold, DIFC security rule, plugin toggle, and transport timer can be updated **live without restarting** via:
 
 1. **Mission Control UI** $\rightarrow$ **Runtime Settings & Routing Protocol** card (`GET /settings`, `PUT /settings`, `POST /settings/reset`)
 2. **Pure-gRPC API** $\rightarrow$ `MemoryGovernanceService.GetRuntimeSettings`, `UpdateRuntimeSettings`, `ResetRuntimeSettings`
@@ -16,7 +16,7 @@ All updates are atomically validated and persisted in the SQLite `mesh_settings`
 Switch the active routing protocol live from the Mission Control dropdown or via CLI:
 
 ```bash
-node --no-warnings ./bin/pam.ts config set '{"routing":{"protocol":"STRICT_PRIORITY"}}'
+node --no-warnings ./bin/ltt.ts config set '{"routing":{"protocol":"STRICT_PRIORITY"}}'
 ```
 
 | Protocol | Algorithm | Best Used When |

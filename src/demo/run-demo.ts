@@ -1,18 +1,18 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { ControlPlaneServer } from '@know-mesh/core';
+import { ControlPlaneServer } from '@let-them-talk/core';
 import {
   CapabilityPillar,
   IntegrityLevel,
   MemoryTier,
   OutcomeCode,
   PillarMask,
-} from '@know-mesh/proto';
+} from '@let-them-talk/proto';
 import {
   OFFICIAL_PLUGIN_CATALOG,
   createOfficialPluginDriver,
-} from '@know-mesh/plugins';
-import type { OfficialPluginId, PamPluginDriver } from '@know-mesh/plugins';
+} from '@let-them-talk/plugins';
+import type { OfficialPluginId, PamPluginDriver } from '@let-them-talk/plugins';
 
 function wait(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
@@ -29,7 +29,7 @@ export async function runSixAgentDemo(): Promise<void> {
   const addr = `unix://${bound.udsPath}`;
 
   console.log('\n======================================================================');
-  console.log('  KNOW-MESH (v2.0) — 24/7 PURE-gRPC PERSONAL AGENT MESH LIVE DEMO');
+  console.log('  LET THEM TALK (v2.0) — 24/7 PURE-gRPC PERSONAL AGENT MESH LIVE DEMO');
   console.log(`  Spine: TCP 127.0.0.1:${bound.tcpPort} | UDS ${addr} (Zero REST)`);
   console.log('======================================================================\n');
 
@@ -82,7 +82,7 @@ export async function runSixAgentDemo(): Promise<void> {
           ? (await ctx.getArtifact(replies[0].artifact)).toString('utf8')
           : 'TypeScript';
         const out = await ctx.putArtifact(
-          `// Verified 10-line gRPC client (${answerText})\nconsole.log('Know-Mesh 24/7 gRPC connected');`,
+          `// Verified 10-line gRPC client (${answerText})\nconsole.log('Let Them Talk 24/7 gRPC connected');`,
           'text/typescript',
           'Claude Duet verified TS snippet guided by Meta Muse',
         );
@@ -145,7 +145,7 @@ export async function runSixAgentDemo(): Promise<void> {
   const submitRes = await dots.submitTaskGraph({
     compound: {
       pillars_mask: PillarMask.RESEARCH | PillarMask.CODING | PillarMask.TASKS | PillarMask.CONTENT,
-      prompt: 'Launch Know-Mesh open-source video across X, GitHub, Google Calendar & Instagram',
+      prompt: 'Launch Let Them Talk open-source video across X, GitHub, Google Calendar & Instagram',
       namespace: 'global',
     },
   });

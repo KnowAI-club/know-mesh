@@ -6,7 +6,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    container_name: know-mesh-24x7
+    container_name: ${PAM_CONTAINER_NAME:-let-them-talk-24x7}
     restart: unless-stopped
     env_file:
       - ../.env

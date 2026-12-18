@@ -1,9 +1,9 @@
 [submodule "packages/proto"]
 	path = packages/proto
-	url = ../know-mesh-proto.git
+	url = ../let-them-talk-proto.git
 [submodule "packages/core"]
 	path = packages/core
-	url = ../know-mesh-core.git
+	url = ../let-them-talk-core.git
 [submodule "packages/plugins"]
 	path = packages/plugins
-	url = ../know-mesh-plugins.git
+	url = ../let-them-talk-plugins.git

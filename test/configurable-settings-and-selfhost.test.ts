@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import grpc from '@grpc/grpc-js';
-import { ControlPlaneServer } from '@know-mesh/core';
+import { ControlPlaneServer } from '@let-them-talk/core';
 import {
   CapabilityPillar,
   ConfidentialityMask,
@@ -15,12 +15,14 @@ import {
   MemoryTier,
   RoutingProtocol,
   loadPamProto,
-} from '@know-mesh/proto';
+} from '@let-them-talk/proto';
 import {
   CloudIngressServer,
   createOfficialPluginDriver,
+  derivePluginIngressToken,
   loadPluginCatalog,
-} from '@know-mesh/plugins';
+  verifyPluginOrMasterToken,
+} from '@let-them-talk/plugins';
 import { MissionControlDashboard } from '../src/ui/dashboard.ts';
 
 function tmpDir(prefix: string): string {
@@ -90,6 +92,33 @@ test('Dynamic origin inference: zero hardcoded knowaiclub.com leakage on custom 
     assert.equal(connJson.public_base_url, 'https://mesh.selfhosted.org');
     assert.equal(connJson.oauth.token_endpoint, 'https://mesh.selfhosted.org/ingress/oauth/token');
     assert.ok(!JSON.stringify(connJson).includes('mesh.knowaiclub.com'));
+
+    // Live zero-hardcoding white-label rebrand via UI PUT /settings
+    const rebrandRes = await fetch(`http://127.0.0.1:${uiPort}/settings`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer test-admin-token' },
+      body: JSON.stringify({
+        merge: true,
+        settings: {
+          branding: {
+            app_name: 'Custom WhiteLabel Mesh',
+            app_slug: 'custom-whitelabel',
+            token_prefix: 'cwl',
+          },
+        },
+      }),
+    });
+    assert.equal(rebrandRes.status, 200);
+    const rebrandedPrivacy = await (await fetch(`http://127.0.0.1:${uiPort}/privacy`, { headers: customHeaders })).text();
+    assert.ok(rebrandedPrivacy.includes('Custom WhiteLabel Mesh'));
+    assert.ok(!rebrandedPrivacy.includes('Let Them Talk'));
+
+    // Verify new dynamic prefix AND legacy km_ prefix both authenticate cleanly
+    const cwlTok = derivePluginIngressToken('test-ingress-token', 'claude-duet', 'cwl');
+    const kmTok = derivePluginIngressToken('test-ingress-token', 'claude-duet', 'km');
+    assert.ok(cwlTok.startsWith('cwl_claudeduet_'));
+    assert.equal(verifyPluginOrMasterToken(cwlTok, 'test-ingress-token', 'claude-duet', 'cwl'), true);
+    assert.equal(verifyPluginOrMasterToken(kmTok, 'test-ingress-token', 'claude-duet', 'cwl'), true);
   } finally {
     await ui.stop();
     await ingress.stop();

@@ -1,6 +1,6 @@
-# Know-Mesh — Master 6-Plugin Marketplace Publishing & Community Installation Guide
+# Let Them Talk — Master 6-Plugin Marketplace Publishing & Community Installation Guide
 
-This guide provides **copy-paste-ready pre-publish verification, official marketplace submission forms, permission justifications, review notes, and immediate 1-command community installation instructions** for all **6 official Know-Mesh Personal Agent Connectors**:
+This guide provides **copy-paste-ready pre-publish verification, official marketplace submission forms, permission justifications, review notes, and immediate 1-command community installation instructions** for all **6 official Let Them Talk Personal Agent Connectors**:
 
 1. **Claude Duet** (`claude-duet` — Anthropic Claude Connectors & Claude Code Marketplace)
 2. **ChatGPT / OpenAI Dots** (`chatgpt-dots` — OpenAI ChatGPT Connectors / MCP Directory & Dots)
@@ -29,44 +29,44 @@ Replace `mesh.knowaiclub.com` with your own domain if self-hosting elsewhere.
 | **Default OAuth Scopes** | `mcp:tools mcp:memory offline_access` |
 | **512x512 Solid-Plate Logo (PNG / SVG)** | `https://mesh.knowaiclub.com/logo.png` \| `https://mesh.knowaiclub.com/logo.svg` |
 | **Plugin Landing Pages** | `https://mesh.knowaiclub.com/plugins/<plugin_id>` |
-| **Source Repository (MIT)** | `https://github.com/KnowAI-club/know-mesh-plugins` |
-| **Standalone Claude Plugin Repo** | `https://github.com/KnowAI-club/know-mesh-claude-plugin` |
-| **Standalone Gemini Extension Repo** | `https://github.com/KnowAI-club/know-mesh-gemini-extension` |
+| **Source Repository (MIT)** | `https://github.com/KnowAI-club/let-them-talk-plugins` |
+| **Standalone Claude Plugin Repo** | `https://github.com/KnowAI-club/let-them-talk-claude-plugin` |
+| **Standalone Gemini Extension Repo** | `https://github.com/KnowAI-club/let-them-talk-gemini-extension` |
 
 ---
 
 ## 1. Pre-Publish Checklist (Run Once Before Submitting Any Plugin)
 
-### Step 1.1 — Make `KnowAI-club/know-mesh-plugins` Public
+### Step 1.1 — Make `KnowAI-club/let-them-talk-plugins` Public
 All 6 marketplaces and CLI installers (`claude plugin install`, `gemini extensions install`, GitHub URL imports) require the plugin repository to be publicly readable:
 
 ```bash
-gh repo edit KnowAI-club/know-mesh-plugins --visibility public --accept-visibility-change-consequences
+gh repo edit KnowAI-club/let-them-talk-plugins --visibility public --accept-visibility-change-consequences
 ```
 
 ### Step 1.2 — Generate Submission-Ready `.zip` Bundles & `MANIFEST.json`
 Stamp your production domain into all 6 plugin bundles, validate every JSON manifest, and build SHA-256 checksummed `.zip` archives:
 
 ```bash
-node --no-warnings bin/pam.ts package-plugins \
+node --no-warnings bin/ltt.ts package-plugins \
   --out ./dist/marketplace \
   --domain mesh.knowaiclub.com
 ```
 
 This produces:
-- `dist/marketplace/know-mesh-claude-duet.zip`
-- `dist/marketplace/know-mesh-chatgpt-dots.zip`
-- `dist/marketplace/know-mesh-gemini-spark.zip`
-- `dist/marketplace/know-mesh-grok-bot.zip`
-- `dist/marketplace/know-mesh-meta-muse.zip`
-- `dist/marketplace/know-mesh-muse-spark.zip`
+- `dist/marketplace/let-them-talk-claude-duet.zip`
+- `dist/marketplace/let-them-talk-chatgpt-dots.zip`
+- `dist/marketplace/let-them-talk-gemini-spark.zip`
+- `dist/marketplace/let-them-talk-grok-bot.zip`
+- `dist/marketplace/let-them-talk-meta-muse.zip`
+- `dist/marketplace/let-them-talk-muse-spark.zip`
 - `dist/marketplace/MANIFEST.json`
 
 ### Step 1.3 — Print Scoped Per-Agent Tokens (for Review Accounts & Custom Connectors)
 
 ```bash
 PAM_DOMAIN=mesh.knowaiclub.com PAM_INGRESS_TOKEN="$PAM_INGRESS_TOKEN" \
-  node --no-warnings bin/pam.ts tokens
+  node --no-warnings bin/ltt.ts tokens
 ```
 
 Or copy directly from **Mission Control UI** $\rightarrow$ `https://mesh.knowaiclub.com/` $\rightarrow$ **6-Agent Connector Setup & Copy-Paste Tokens**.
@@ -95,7 +95,7 @@ curl -fsS -X POST https://mesh.knowaiclub.com/ingress/claude-duet/mcp \
 
 Use these exact statements in marketplace review questionnaires:
 
-- **Data Ownership & Privacy:** Know-Mesh is 100% self-hosted (MIT license). Zero prompts, memories, or artifacts are sent to KnowAI-club or third-party analytics. All storage resides on the user's own SQLite WAL + SHA-256 CAS disk.
+- **Data Ownership & Privacy:** Let Them Talk is 100% self-hosted (MIT license). Zero prompts, memories, or artifacts are sent to KnowAI-club or third-party analytics. All storage resides on the user's own SQLite WAL + SHA-256 CAS disk.
 - **Secret Protection (DLP):** Every task instruction and memory write passes through an automatic in-process DLP scrubber that redacts API keys, Bearer tokens, and private keys before dispatch.
 - **Zero-Trust Security (DIFC + Ed25519):** External/untrusted inputs are tainted under Biba Integrity $\times$ Bell-LaPadula Confidentiality. Privileged or external-mutation tools are blocked until the human operator signs an Ed25519 Step-Up Approval in Mission Control or `pam approve <ticketId>`.
 - **Least-Privilege Scoped Auth:** Each connector receives an isolated HMAC-SHA256 scoped Bearer token or OAuth 2.1 PKCE (`S256`) grant restricted to its own `/ingress/<plugin_id>/mcp` route.
@@ -118,17 +118,17 @@ Use these exact statements in marketplace review questionnaires:
 
 ### Plugin 1: Claude Duet (`claude-duet` — Anthropic)
 
-- **Bundle Archive:** `dist/marketplace/know-mesh-claude-duet.zip`
+- **Bundle Archive:** `dist/marketplace/let-them-talk-claude-duet.zip`
 - **Manifest Path:** `packages/plugins/catalog/claude-duet/.claude-plugin/plugin.json`
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/claude-duet/mcp`
-- **OAuth Client ID:** `know-mesh-claude-duet`
+- **OAuth Client ID:** `let-them-talk-claude-duet`
 
 #### A. Marketplace Submission Steps (Anthropic Connectors Directory & Claude Code Marketplace)
 1. **Claude Connectors Directory & Claude Marketplace (`https://claude.ai/directory/manage`):**
    - Open **[https://claude.ai/directory/manage](https://claude.ai/directory/manage)** (signed in as your organization Owner / Directory manager).
-   - Choose **MCP Connector** (or connect GitHub repo `KnowAI-club/know-mesh-claude-plugin` for the full Claude plugin with skills & hooks).
+   - Choose **MCP Connector** (or connect GitHub repo `KnowAI-club/let-them-talk-claude-plugin` for the full Claude plugin with skills & hooks).
    - Fill in:
-     - **Connector Name:** `Know-Mesh` *(do not include "Claude" in the plugin name)*
+     - **Connector Name:** `Let Them Talk` *(do not include "Claude" in the plugin name)*
      - **Transport:** `Streamable HTTP MCP (2025-03-26)`
      - **Server URL:** `https://mesh.knowaiclub.com/ingress/claude-duet/mcp`
      - **Authentication:** `OAuth 2.1 (PKCE S256 + Dynamic Client Registration)`
@@ -141,9 +141,9 @@ Use these exact statements in marketplace review questionnaires:
      - **Terms of Service URL:** `https://mesh.knowaiclub.com/terms`
      - **Permission Justification:** Paste Section 2 above; note that `claude-duet` is scoped to `CODING`, `MEMORY`, and `RESEARCH` pillars and enforces Ed25519 human approval for privileged actions.
 2. **Claude Code Plugin Marketplace (Live Immediately):**
-   - Published publicly at `https://github.com/KnowAI-club/know-mesh-claude-plugin` (passes `claude plugin validate` with 0 errors):
+   - Published publicly at `https://github.com/KnowAI-club/let-them-talk-claude-plugin` (passes `claude plugin validate` with 0 errors):
      ```bash
-     claude plugin marketplace add KnowAI-club/know-mesh-claude-plugin
+     claude plugin marketplace add KnowAI-club/let-them-talk-claude-plugin
      ```
 
 #### B. Immediate Community Installation (Works Today)
@@ -160,16 +160,16 @@ Use these exact statements in marketplace review questionnaires:
 
 ### Plugin 2: ChatGPT / OpenAI Dots (`chatgpt-dots` — OpenAI)
 
-- **Bundle Archive:** `dist/marketplace/know-mesh-chatgpt-dots.zip`
+- **Bundle Archive:** `dist/marketplace/let-them-talk-chatgpt-dots.zip`
 - **Manifest Path:** `packages/plugins/catalog/chatgpt-dots/plugin.json`
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/chatgpt-dots/mcp`
-- **OAuth Client ID:** `know-mesh-chatgpt-dots`
+- **OAuth Client ID:** `let-them-talk-chatgpt-dots`
 
 #### A. Marketplace Submission Steps (OpenAI ChatGPT & Codex Plugin Directory)
 1. Open the OpenAI Developer Platform (`https://platform.openai.com`) $\rightarrow$ **Apps / Plugins** $\rightarrow$ **Create Draft / Upload Plugin ZIP** (requires verified developer identity & `api.apps.write` permission).
-2. Upload **`dist/marketplace/know-mesh-chatgpt-dots.zip`** (contains `.codex-plugin/plugin.json`, `.mcp.json`, and `skills/know-mesh/SKILL.md`).
+2. Upload **`dist/marketplace/let-them-talk-chatgpt-dots.zip`** (contains `.codex-plugin/plugin.json`, `.mcp.json`, and `skills/know-mesh/SKILL.md`).
 3. Verify metadata fields:
-   - **Display Name:** `Know-Mesh` *(OpenAI forbids generic suffixes like "MCP" or "Plugin" in the name)*
+   - **Display Name:** `Let Them Talk` *(OpenAI forbids generic suffixes like "MCP" or "Plugin" in the name)*
    - **MCP Server URL:** `https://mesh.knowaiclub.com/ingress/chatgpt-dots/mcp`
    - **Transport:** `Streamable HTTP`
    - **Auth Method:** `OAuth 2.1 (Auto-Discovery via /.well-known/oauth-authorization-server)`
@@ -184,7 +184,7 @@ Use these exact statements in marketplace review questionnaires:
 #### B. Immediate Community Installation (Works Today)
 - **ChatGPT Settings (Developer Mode / Custom MCP Connector):**
   Settings $\rightarrow$ **Connectors** $\rightarrow$ **Advanced / Developer Mode** $\rightarrow$ **Create Connector**:
-  - **Name:** `Know-Mesh`
+  - **Name:** `Let Them Talk`
   - **MCP Server URL:** `https://mesh.knowaiclub.com/ingress/chatgpt-dots/mcp`
   - **Authentication:** `OAuth` (or `Bearer Token` pasted from Mission Control UI).
 
@@ -192,18 +192,18 @@ Use these exact statements in marketplace review questionnaires:
 
 ### Plugin 3: Gemini Spark (`gemini-spark` — Google)
 
-- **Bundle Archive:** `dist/marketplace/know-mesh-gemini-spark.zip`
+- **Bundle Archive:** `dist/marketplace/let-them-talk-gemini-spark.zip`
 - **Manifest Path:** `packages/plugins/catalog/gemini-spark/gemini-extension.json`
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/gemini-spark/mcp`
-- **OAuth Client ID:** `know-mesh-gemini-spark`
+- **OAuth Client ID:** `let-them-talk-gemini-spark`
 
 #### A. Marketplace Submission Steps (Google Gemini CLI Extensions Gallery — Automated!)
 1. **Gemini CLI Extensions Gallery (`https://geminicli.com/extensions/`) — Published Automatically via GitHub Crawler:**
-   - Published publicly at `https://github.com/KnowAI-club/know-mesh-gemini-extension` with `gemini-extension.json` at repo root, topic **`gemini-cli-extension`**, and GitHub Release `v1.0.0`. Google's daily crawler automatically indexes and lists it in the official gallery with no manual form required.
+   - Published publicly at `https://github.com/KnowAI-club/let-them-talk-gemini-extension` with `gemini-extension.json` at repo root, topic **`gemini-cli-extension`**, and GitHub Release `v1.0.0`. Google's daily crawler automatically indexes and lists it in the official gallery with no manual form required.
 2. **Google Workspace / Gemini Enterprise Connector (Optional Enterprise Listing):**
    - Open Google Cloud Console $\rightarrow$ **Google Workspace Marketplace SDK** / **Gemini Enterprise Extensions**.
    - Configure:
-     - **Connector Name:** `Know-Mesh`
+     - **Connector Name:** `Let Them Talk`
      - **MCP HTTP URL:** `https://mesh.knowaiclub.com/ingress/gemini-spark/mcp`
      - **OAuth Discovery:** `https://mesh.knowaiclub.com/.well-known/oauth-authorization-server`
      - **Scopes:** `mcp:tools mcp:memory offline_access`
@@ -214,7 +214,7 @@ Use these exact statements in marketplace review questionnaires:
 #### B. Immediate Community Installation (Works Today)
 - **Gemini CLI 1-Command Install:**
   ```bash
-  gemini extensions install https://github.com/KnowAI-club/know-mesh-plugins --path catalog/gemini-spark
+  gemini extensions install https://github.com/KnowAI-club/let-them-talk-plugins --path catalog/gemini-spark
   ```
 - **Or direct MCP config (`~/.gemini/settings.json`):**
   ```json
@@ -232,16 +232,16 @@ Use these exact statements in marketplace review questionnaires:
 
 ### Plugin 4: Grok Bot (`grok-bot` — xAI)
 
-- **Bundle Archive:** `dist/marketplace/know-mesh-grok-bot.zip`
+- **Bundle Archive:** `dist/marketplace/let-them-talk-grok-bot.zip`
 - **Manifest Path:** `packages/plugins/catalog/grok-bot/grok-plugin.json`
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/grok-bot/mcp`
-- **OAuth Client ID:** `know-mesh-grok-bot`
+- **OAuth Client ID:** `let-them-talk-grok-bot`
 
 #### A. Marketplace Submission Steps (xAI Grok Bot & Grok Build Marketplace)
 1. Open the official xAI submission portal: **[https://x.ai/bot/marketplace/submit-a-plugin](https://x.ai/bot/marketplace/submit-a-plugin)**.
 2. Fill in:
    - **Organization Handle:** `knowaiclub`
-   - **Plugin Name:** `Know-Mesh`
+   - **Plugin Name:** `Let Them Talk`
    - **Target Platforms:** `Grok Bot`, `Grok Build`, `Grok`
    - **Transport:** `Streamable HTTP MCP`
    - **MCP Server URL:** `https://mesh.knowaiclub.com/ingress/grok-bot/mcp`
@@ -249,7 +249,7 @@ Use these exact statements in marketplace review questionnaires:
    - **Auth:** `OAuth 2.1 (PKCE S256)` (`https://mesh.knowaiclub.com/.well-known/oauth-authorization-server`)
    - **Scopes:** `mcp:tools mcp:memory offline_access`
    - **Homepage / Privacy / Terms:** `https://mesh.knowaiclub.com/plugins/grok-bot` | `/privacy` | `/terms`
-   - **Security Note & Test Instructions:** Paste Section 2 plus the scoped `grok-bot` token from `pam tokens`. Highlight that `grok-bot` is locked to `UNTRUSTED_EXTERNAL` integrity ceiling and `READ_ONLY` sink effect in the Know-Mesh DIFC lattice, completely neutralizing prompt-injection / Confused Deputy attacks from live X/web firehose content.
+   - **Security Note & Test Instructions:** Paste Section 2 plus the scoped `grok-bot` token from `pam tokens`. Highlight that `grok-bot` is locked to `UNTRUSTED_EXTERNAL` integrity ceiling and `READ_ONLY` sink effect in the Let Them Talk DIFC lattice, completely neutralizing prompt-injection / Confused Deputy attacks from live X/web firehose content.
 
 #### B. Immediate Community Installation (Works Today)
 - **xAI API / Grok Remote MCP Tool:**
@@ -268,16 +268,16 @@ Use these exact statements in marketplace review questionnaires:
 
 ### Plugin 5: Meta Muse (`meta-muse` — Meta)
 
-- **Bundle Archive:** `dist/marketplace/know-mesh-meta-muse.zip`
+- **Bundle Archive:** `dist/marketplace/let-them-talk-meta-muse.zip`
 - **Manifest Path:** `packages/plugins/catalog/meta-muse/muse-connector.json`
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/meta-muse/mcp`
-- **OAuth Client ID:** `know-mesh-meta-muse`
+- **OAuth Client ID:** `let-them-talk-meta-muse`
 
 #### A. Marketplace Submission Steps (Meta Muse / Sentinel TLS:443 Connector Registry)
 1. Open the Meta AI / Muse Developer Portal (`https://developers.facebook.com` $\rightarrow$ **Muse Connectors**).
 2. Verify **Sentinel TLS Requirement:** Endpoint MUST serve valid public-CA TLS 1.3 on standard port `443` (`https://mesh.knowaiclub.com/ingress/meta-muse/mcp` satisfies this via Let's Encrypt).
 3. Fill in:
-   - **Connector Name:** `Know-Mesh (Meta Muse)`
+   - **Connector Name:** `Let Them Talk (Meta Muse)`
    - **Transport:** `Streamable HTTP MCP`
    - **Endpoint URL:** `https://mesh.knowaiclub.com/ingress/meta-muse/mcp`
    - **Authentication:** `OAuth 2.1 (PKCE)` or `Credentials Store Bearer Token` (`PAM_INGRESS_TOKEN`)
@@ -286,24 +286,24 @@ Use these exact statements in marketplace review questionnaires:
    - **Privacy Policy URL:** `https://mesh.knowaiclub.com/privacy`
    - **Terms of Service URL:** `https://mesh.knowaiclub.com/terms`
    - **Permission Justification:** Paste Section 2; note `meta-muse` handles `CONTENT` pillar (Instagram Reels, WhatsApp, Threads, Visual CoT) and requires human Ed25519 step-up approval before any external publication triggered by untrusted inputs.
-4. Upload `dist/marketplace/know-mesh-meta-muse.zip` and submit for Sentinel security verification.
+4. Upload `dist/marketplace/let-them-talk-meta-muse.zip` and submit for Sentinel security verification.
 
 #### B. Immediate Community Installation (Works Today)
-- Import `packages/plugins/catalog/meta-muse/muse-connector.json` (with `mesh.knowaiclub.com` stamped from `dist/marketplace/know-mesh-meta-muse.zip`) into Meta Muse Settings $\rightarrow$ **Connected MCP Servers**, and store the scoped token from `pam tokens` under `PAM_INGRESS_TOKEN`.
+- Import `packages/plugins/catalog/meta-muse/muse-connector.json` (with `mesh.knowaiclub.com` stamped from `dist/marketplace/let-them-talk-meta-muse.zip`) into Meta Muse Settings $\rightarrow$ **Connected MCP Servers**, and store the scoped token from `pam tokens` under `PAM_INGRESS_TOKEN`.
 
 ---
 
 ### Plugin 6: Muse Spark (`muse-spark` — Meta Studio / Muse Spark)
 
-- **Bundle Archive:** `dist/marketplace/know-mesh-muse-spark.zip`
+- **Bundle Archive:** `dist/marketplace/let-them-talk-muse-spark.zip`
 - **Manifest Path:** `packages/plugins/catalog/muse-spark/settings.json`
 - **MCP Endpoint:** `https://mesh.knowaiclub.com/ingress/muse-spark/mcp`
-- **OAuth Client ID:** `know-mesh-muse-spark`
+- **OAuth Client ID:** `let-them-talk-muse-spark`
 
 #### A. Marketplace Submission Steps (Muse Spark Extension Catalog)
 1. Open the Muse Spark Developer / Extension Portal and select **Publish MCP Extension**.
 2. Fill in:
-   - **Extension Name:** `Know-Mesh (Muse Spark)`
+   - **Extension Name:** `Let Them Talk (Muse Spark)`
    - **MCP Server URL:** `https://mesh.knowaiclub.com/ingress/muse-spark/mcp`
    - **Transport:** `streamable_http`
    - **Auth:** `OAuth 2.1 PKCE` (`https://mesh.knowaiclub.com/.well-known/oauth-authorization-server`) or scoped Bearer header
@@ -311,7 +311,7 @@ Use these exact statements in marketplace review questionnaires:
    - **Privacy Policy URL:** `https://mesh.knowaiclub.com/privacy`
    - **Terms of Service URL:** `https://mesh.knowaiclub.com/terms`
    - **Permission Justification:** Paste Section 2; note `muse-spark` participates in `CONTENT` (Visual CoT) and `CODING` (Git PR review) pillars with `MEMORY_WRITE` maximum sink effect.
-3. Upload `dist/marketplace/know-mesh-muse-spark.zip` and submit.
+3. Upload `dist/marketplace/let-them-talk-muse-spark.zip` and submit.
 
 #### B. Immediate Community Installation (Works Today)
 - Copy the JSON block from **Mission Control UI** $\rightarrow$ **Muse Spark** $\rightarrow$ **Copy JSON** into your Muse Spark `settings.json`:
@@ -336,6 +336,6 @@ Use these exact statements in marketplace review questionnaires:
 - **Rotate Tokens:** Updating `PAM_INGRESS_TOKEN` on the host rotates all 6 derived HMAC tokens simultaneously; run `pam tokens` to retrieve the new per-agent values.
 - **Online Backups:** Schedule daily hot SQLite WAL backups via cron/systemd:
   ```bash
-  node --no-warnings bin/pam.ts backup --db /var/lib/know-mesh/control.db --out /var/backups/know-mesh/control-$(date +%F).db
+  node --no-warnings bin/ltt.ts backup --db /var/lib/know-mesh/control.db --out /var/backups/know-mesh/control-$(date +%F).db
   ```
-- **Re-Package Releases:** On every version bump, re-run `node --no-warnings bin/pam.ts package-plugins --domain mesh.knowaiclub.com` and attach `dist/marketplace/*.zip` + `MANIFEST.json` to the GitHub Release on `KnowAI-club/know-mesh-plugins`.
+- **Re-Package Releases:** On every version bump, re-run `node --no-warnings bin/ltt.ts package-plugins --domain mesh.knowaiclub.com` and attach `dist/marketplace/*.zip` + `MANIFEST.json` to the GitHub Release on `KnowAI-club/let-them-talk-plugins`.

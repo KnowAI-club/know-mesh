@@ -1,6 +1,6 @@
 # 24/7 Headless Cloud Deployment Guide (Zero Laptop Dependency)
 
-Because **ChatGPT Dots, Claude Duet, Gemini Spark, Grok Bot, and Meta Muse** operate 24/7 on vendor cloud VMs, **Know-Mesh** is architected to run headlessly 24/7 on any always-on cloud VM / VPS / container platform—your personal computer can stay completely turned off.
+Because **ChatGPT Dots, Claude Duet, Gemini Spark, Grok Bot, and Meta Muse** operate 24/7 on vendor cloud VMs, **Let Them Talk** is architected to run headlessly 24/7 on any always-on cloud VM / VPS / container platform—your personal computer can stay completely turned off.
 
 > For the complete 5-topology self-hosting manual (Fresh VPS + Caddy, Existing Nginx/Traefik, Home Lab + Cloudflare Tunnel/Tailscale, PaaS Fly/Railway/Render, and Bare-Metal `systemd`), see **[SELF-HOSTING-GUIDE.md](./SELF-HOSTING-GUIDE.md)**.
 
@@ -11,7 +11,7 @@ Because **ChatGPT Dots, Claude Duet, Gemini Spark, Grok Bot, and Meta Muse** ope
 Works on any \$4–\$6/mo Linux VPS (Hetzner, DigitalOcean, AWS Lightsail, GCP Compute Engine):
 
 ```bash
-git clone --recurse-submodules https://github.com/KnowAI-club/know-mesh.git
+git clone --recurse-submodules https://github.com/KnowAI-club/let-them-talk.git
 cd know-mesh
 ./scripts/install.sh --domain mesh.yourdomain.com
 ```
@@ -28,7 +28,7 @@ cd know-mesh
 Use `deploy/docker-compose.reverse-proxy.yml` + `deploy/nginx.conf.example`:
 
 ```bash
-node --no-warnings ./bin/pam.ts init --domain mesh.yourdomain.com --bind-ip 127.0.0.1
+node --no-warnings ./bin/ltt.ts init --domain mesh.yourdomain.com --bind-ip 127.0.0.1
 docker compose -f deploy/docker-compose.reverse-proxy.yml up -d --build
 ```
 

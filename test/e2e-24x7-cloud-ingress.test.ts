@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ControlPlaneServer } from '@know-mesh/core';
-import { CapabilityPillar, MemoryTier, OutcomeCode } from '@know-mesh/proto';
-import { CloudIngressServer, createOfficialPluginDriver } from '@know-mesh/plugins';
-import type { PamPluginDriver } from '@know-mesh/plugins';
+import { ControlPlaneServer } from '@let-them-talk/core';
+import { CapabilityPillar, MemoryTier, OutcomeCode } from '@let-them-talk/proto';
+import { CloudIngressServer, createOfficialPluginDriver } from '@let-them-talk/plugins';
+import type { PamPluginDriver } from '@let-them-talk/plugins';
 
 function wait(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));

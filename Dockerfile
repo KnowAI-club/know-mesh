@@ -19,4 +19,4 @@ ENV PAM_UI_PORT=8080
 RUN mkdir -p /var/lib/know-mesh/cas /tmp/know-mesh
 
 EXPOSE 50051 8443 8080
-CMD ["node", "--no-warnings", "./bin/pam.ts", "up", "--tcp", "0.0.0.0:50051", "--ingress-host", "0.0.0.0", "--ingress-port", "8443", "--ui-port", "8080"]
+CMD ["node", "--no-warnings", "./bin/ltt.ts", "up", "--tcp", "0.0.0.0:50051", "--ingress-host", "0.0.0.0", "--ingress-port", "8443", "--ui-port", "8080"]

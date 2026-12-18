@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ControlPlaneServer } from '@know-mesh/core';
-import { IntegrityLevel, MemoryTier } from '@know-mesh/proto';
-import { createOfficialPluginDriver } from '@know-mesh/plugins';
+import { ControlPlaneServer } from '@let-them-talk/core';
+import { IntegrityLevel, MemoryTier } from '@let-them-talk/proto';
+import { createOfficialPluginDriver } from '@let-them-talk/plugins';
 
 test('Memory: 3-tier isolation, optimistic slot CAS, alias normalization, 64-bit SimHash conflict & causal_depth breaker', async () => {
   const server = new ControlPlaneServer({ dbPath: ':memory:', tcpAddress: '127.0.0.1:0' });
@@ -72,13 +72,13 @@ test('Memory: 3-tier isolation, optimistic slot CAS, alias normalization, 64-bit
     await dots.putMemory({
       tier: MemoryTier.CANONICAL,
       canonical: { namespace: 'global', entity_id: 'video:know_mesh', attribute_slot: 'launch_date' },
-      valueText: 'Publish the Know-Mesh YouTube video on Friday morning',
+      valueText: 'Publish the Let Them Talk YouTube video on Friday morning',
       expectedSlotRevision: 0,
     });
     const sibConflict = await gemini.putMemory({
       tier: MemoryTier.CANONICAL,
       canonical: { namespace: 'global', entity_id: 'video:know_mesh', attribute_slot: 'calendar_note' },
-      valueText: 'Publish the Know-Mesh YouTube video on Monday morning',
+      valueText: 'Publish the Let Them Talk YouTube video on Monday morning',
       expectedSlotRevision: 0,
     });
     assert.equal(sibConflict.record.status, 'CONFLICTED');

@@ -1,6 +1,6 @@
-# Know-Mesh Self-Hosting Guide
+# Let Them Talk Self-Hosting Guide
 
-Know-Mesh is **100% open-source, domain-agnostic, and self-hostable** on any server, VPS, home lab, or cloud PaaS. Zero KnowAI domains, IPs, or vendor keys are hard-coded anywhere in the controller or sub-repositories.
+Let Them Talk is **100% open-source, domain-agnostic, and self-hostable** on any server, VPS, home lab, or cloud PaaS. Zero KnowAI domains, IPs, or vendor keys are hard-coded anywhere in the controller or sub-repositories.
 
 ---
 
@@ -16,7 +16,7 @@ Know-Mesh is **100% open-source, domain-agnostic, and self-hostable** on any ser
 ## Quick Start (One-Command Installer)
 
 ```bash
-git clone --recurse-submodules https://github.com/KnowAI-club/know-mesh.git
+git clone --recurse-submodules https://github.com/KnowAI-club/let-them-talk.git
 cd know-mesh
 ./scripts/install.sh --domain mesh.yourdomain.com
 ```
@@ -24,7 +24,7 @@ cd know-mesh
 Or initialize secrets manually with the CLI:
 
 ```bash
-node --no-warnings ./bin/pam.ts init --domain mesh.yourdomain.com
+node --no-warnings ./bin/ltt.ts init --domain mesh.yourdomain.com
 ```
 
 This creates a `chmod 600` `.env` file with 256-bit random `PAM_SHARED_SECRET`, `PAM_INGRESS_TOKEN`, and `PAM_ADMIN_TOKEN`.
@@ -38,16 +38,16 @@ This creates a `chmod 600` `.env` file with 256-bit random `PAM_SHARED_SECRET`, 
 Use the default root `docker-compose.yml` + `deploy/Caddyfile`. Caddy automatically provisions and renews Let's Encrypt TLS certificates and proxies HTTP/2 cleartext (`h2c`) pure-gRPC (`/pam.v1.*`), Streamable MCP (`/ingress/*`), OAuth 2.1 (`/.well-known/*`), and Mission Control UI (`/`).
 
 ```bash
-node --no-warnings ./bin/pam.ts init --domain mesh.yourdomain.com
+node --no-warnings ./bin/ltt.ts init --domain mesh.yourdomain.com
 docker compose up -d --build
 ```
 
 ### 2. Existing Reverse Proxy (Nginx, Traefik, HAProxy, OPNsense)
 
-If your server or LAN already terminates TLS on an existing Nginx or Traefik proxy, run Know-Mesh bound to localhost or your internal LAN IP using `deploy/docker-compose.reverse-proxy.yml`:
+If your server or LAN already terminates TLS on an existing Nginx or Traefik proxy, run Let Them Talk bound to localhost or your internal LAN IP using `deploy/docker-compose.reverse-proxy.yml`:
 
 ```bash
-node --no-warnings ./bin/pam.ts init --domain mesh.yourdomain.com --bind-ip 127.0.0.1
+node --no-warnings ./bin/ltt.ts init --domain mesh.yourdomain.com --bind-ip 127.0.0.1
 # (Or set PAM_BIND_IP=<your-lan-ip> in .env if Nginx runs on a separate proxy VM)
 docker compose --env-file .env -f deploy/docker-compose.reverse-proxy.yml up -d --build
 ```
@@ -73,24 +73,24 @@ Deploy the root `Dockerfile` directly with a persistent volume mounted at `/var/
 Requires Node.js `>= 22.14`:
 
 ```bash
-git clone --recurse-submodules https://github.com/KnowAI-club/know-mesh.git /opt/know-mesh
+git clone --recurse-submodules https://github.com/KnowAI-club/let-them-talk.git /opt/know-mesh
 cd /opt/know-mesh
 npm ci
-node --no-warnings ./bin/pam.ts init --domain mesh.yourdomain.com
+node --no-warnings ./bin/ltt.ts init --domain mesh.yourdomain.com
 ```
 
 Create `/etc/systemd/system/know-mesh.service`:
 
 ```ini
 [Unit]
-Description=Know-Mesh 24/7 Pure-gRPC Personal Agent Control Plane
+Description=Let Them Talk 24/7 Pure-gRPC Personal Agent Control Plane
 After=network-online.target
 
 [Service]
 Type=simple
 WorkingDirectory=/opt/know-mesh
 EnvironmentFile=/opt/know-mesh/.env
-ExecStart=/usr/bin/node --no-warnings /opt/know-mesh/bin/pam.ts up
+ExecStart=/usr/bin/node --no-warnings /opt/know-mesh/bin/ltt.ts up
 Restart=always
 RestartSec=3
 
@@ -105,7 +105,7 @@ WantedBy=multi-user.target
 Run the 6-point diagnostic from your laptop (note: run from outside NAT if your router does not support NAT hairpinning):
 
 ```bash
-node --no-warnings ./bin/pam.ts doctor \
+node --no-warnings ./bin/ltt.ts doctor \
   --url https://mesh.yourdomain.com \
   --token "$PAM_INGRESS_TOKEN"
 ```
@@ -125,7 +125,7 @@ It validates:
 Generate domain-stamped `.zip` bundles for all 6 AI platforms:
 
 ```bash
-node --no-warnings ./bin/pam.ts package-plugins \
+node --no-warnings ./bin/ltt.ts package-plugins \
   --domain mesh.yourdomain.com \
   --org-url https://yourdomain.com \
   --support-email admin@yourdomain.com
@@ -133,5 +133,5 @@ node --no-warnings ./bin/pam.ts package-plugins \
 
 ## Backups & Upgrades
 
-- **Hot Online SQLite Backup:** `node --no-warnings ./bin/pam.ts backup --db /var/lib/know-mesh/control.db --out /backups/control-$(date +%F).db`
+- **Hot Online SQLite Backup:** `node --no-warnings ./bin/ltt.ts backup --db /var/lib/know-mesh/control.db --out /backups/control-$(date +%F).db`
 - **Zero-Data-Loss Upgrade:** `git pull --recurse-submodules && docker compose up -d --build` (SQLite database, Ed25519 keys, and runtime settings persist in `/var/lib/know-mesh`).
