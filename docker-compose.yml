@@ -1,0 +1,41 @@
+services:
+  know-mesh:
+    build: .
+    container_name: know-mesh-24x7
+    restart: unless-stopped
+    environment:
+      - PAM_SHARED_SECRET=${PAM_SHARED_SECRET:-change-me-in-production}
+      - PAM_INGRESS_TOKEN=${PAM_INGRESS_TOKEN:-change-me-ingress-token}
+      - PAM_DATA_DIR=/var/lib/know-mesh
+    volumes:
+      - know_mesh_data:/var/lib/know-mesh
+    ports:
+      - "50051:50051" # Pure gRPC TCP spine (for remote worker pods / CLI)
+    networks:
+      - mesh_net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: know-mesh-tls
+    restart: unless-stopped
+    depends_on:
+      - know-mesh
+    environment:
+      - PAM_DOMAIN=${PAM_DOMAIN:-mesh.example.com}
+    ports:
+      - "80:80"
+      - "443:443" # Public CA-signed TLS 1.3 + HTTP/2 (passes Meta Sentinel & all cloud agents)
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - mesh_net
+
+volumes:
+  know_mesh_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  mesh_net:

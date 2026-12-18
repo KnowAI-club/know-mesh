@@ -1,0 +1,19 @@
+{$PAM_DOMAIN:mesh.example.com} {
+  # 24/7 Cloud Agent Streamable-MCP Ingress (/ingress/<plugin_id>/mcp)
+  handle /ingress/* {
+    reverse_proxy know-mesh:8443 {
+      flush_interval -1
+    }
+  }
+
+  handle /healthz {
+    reverse_proxy know-mesh:8443
+  }
+
+  # Mobile & Desktop Mission Control + Ed25519 Step-Up Approval Console
+  handle /* {
+    reverse_proxy know-mesh:8080 {
+      flush_interval -1
+    }
+  }
+}
