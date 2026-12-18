@@ -28,6 +28,7 @@ KnowAI-club/know-mesh  (Parent Umbrella Repo: CLI, 24/7 Docker/Caddy Kit, Missio
 5. [05-BANDIT-UTILITY-ROUTER.md](../packages/core/docs/05-BANDIT-UTILITY-ROUTER.md) — Discounted Beta-Bernoulli $(\alpha, \beta)$ empirical quality router, Little's Law queueing delay penalty, consumer `ReportArtifactFeedback` NACK back-propagation, and 3-strike exponential circuit breaker.
 6. [06-DAG-SCHEDULER-AND-YIELD-BROKER.md](../packages/core/docs/06-DAG-SCHEDULER-AND-YIELD-BROKER.md) — Kahn's DAG validator, compound multi-pillar decomposer, `TaskYield`/`TaskResume` slot-releasing continuation broker, leaf-slot reservation, and $O(V+E)$ Global Wait-For Graph deadlock guard.
 7. [07-CONTROL-PLANE-SERVER.md](../packages/core/docs/07-CONTROL-PLANE-SERVER.md) — Unified 24/7 pure-gRPC server wiring TCP/mTLS and UDS transports, admin approval resume, and audit streaming.
+8. [08-RUNTIME-SETTINGS-AND-ROUTING-PROTOCOLS.md](../packages/core/docs/08-RUNTIME-SETTINGS-AND-ROUTING-PROTOCOLS.md) — Persistent SQLite `RuntimeSettingsStore`, 5 hot-swappable routing protocols (`BANDIT_UTILITY`, `STRICT_PRIORITY`, `LOWEST_LATENCY`, `ROUND_ROBIN`, `STICKY_AFFINITY`), and zero-hardcoding controls.
 
 ### Child Repo 3 — `KnowAI-club/know-mesh-plugins` (`packages/plugins`)
 1. [01-BIDIRECTIONAL-PLUGIN-SDK.md](../packages/plugins/docs/01-BIDIRECTIONAL-PLUGIN-SDK.md) — `PamPluginDriver` full-duplex gRPC client SDK.
@@ -41,7 +42,9 @@ KnowAI-club/know-mesh  (Parent Umbrella Repo: CLI, 24/7 Docker/Caddy Kit, Missio
    - **Muse Spark:** [skills/SKILL.md](../packages/plugins/catalog/muse-spark/skills/SKILL.md)
 
 ### Parent Repo — `KnowAI-club/know-mesh` (Root)
-1. [DEPLOYMENT-24X7-CLOUD.md](./DEPLOYMENT-24X7-CLOUD.md) — 1-command 24/7 Docker Compose + Caddy TLS `:443` and `systemd` deployment (zero laptop required).
-2. [MISSION-CONTROL-UI.md](./MISSION-CONTROL-UI.md) — Mobile & desktop live Task Graph Launcher, 6-agent copy-paste connector tokens, 1-click Memory Conflict Resolution, Ed25519 Step-Up Approvals, and public Marketplace Compliance & OAuth Discovery pages (`/privacy`, `/terms`, `/.well-known/*`).
-3. [CLI-REFERENCE.md](./CLI-REFERENCE.md) — `pam up [--out-of-process]`, `pam tokens`, `pam package-plugins`, `pam backup`, `pam approve` / `pam reject`, `pam demo`, `pam routes`, `pam watch`, `pam mcp-bridge`.
-4. [PLUGIN-PUBLISHING-GUIDE.md](./PLUGIN-PUBLISHING-GUIDE.md) — Step-by-step Marketplace Publishing, OAuth/Privacy verification, Review Justifications, and 1-command Community Installation guide for all 6 platforms.
+1. [SELF-HOSTING-GUIDE.md](./SELF-HOSTING-GUIDE.md) — Complete open-source self-hosting manual across 5 topologies (Fresh VPS + Caddy, Existing Nginx/Traefik, Home Lab + Cloudflare Tunnel/Tailscale, PaaS, Bare-Metal `systemd`).
+2. [RUNTIME-SETTINGS-AND-ROUTING.md](./RUNTIME-SETTINGS-AND-ROUTING.md) — Live Mission Control UI Settings, 5 hot-swappable routing protocols, gRPC `GetRuntimeSettings`/`UpdateRuntimeSettings`, and `pam config` reference.
+3. [DEPLOYMENT-24X7-CLOUD.md](./DEPLOYMENT-24X7-CLOUD.md) — 1-command 24/7 Docker Compose + Caddy TLS `:443` and reverse-proxy deployment (zero laptop required).
+4. [MISSION-CONTROL-UI.md](./MISSION-CONTROL-UI.md) — Mobile & desktop live Task Graph Launcher, 6-agent copy-paste connector tokens, Runtime Settings & Routing Protocol panel, 1-click Memory Conflict Resolution, Ed25519 Step-Up Approvals, and public Marketplace Compliance & OAuth Discovery pages (`/privacy`, `/terms`, `/.well-known/*`).
+5. [CLI-REFERENCE.md](./CLI-REFERENCE.md) — `pam init`, `pam doctor`, `pam up [--out-of-process]`, `pam config get|set|reset`, `pam tokens`, `pam package-plugins`, `pam backup`, `pam approve` / `pam reject`, `pam demo`, `pam routes`, `pam watch`, `pam mcp-bridge`.
+6. [PLUGIN-PUBLISHING-GUIDE.md](./PLUGIN-PUBLISHING-GUIDE.md) — Step-by-step Marketplace Publishing, OAuth/Privacy verification, Review Justifications, and 1-command Community Installation guide for all 6 platforms.
